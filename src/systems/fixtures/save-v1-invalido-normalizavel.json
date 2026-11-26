@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "mapa": "sonho",
+  "mochila": ["inexistente", "espada"],
+  "nivel": -2,
+  "xp": 999999,
+  "ouro": -1,
+  "municao": { "ferro": 999999 }
+}

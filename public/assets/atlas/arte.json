@@ -1,0 +1,1332 @@
+{
+	"textures": [
+		{
+			"image": "arte-0.png",
+			"format": "RGBA8888",
+			"size": {
+				"w": 2048,
+				"h": 2020
+			},
+			"scale": 1,
+			"frames": [
+				{
+					"filename": "velak-espirito",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1760,
+						"h": 128
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1760,
+						"h": 128
+					},
+					"frame": {
+						"x": 3,
+						"y": 3,
+						"w": 1760,
+						"h": 128
+					}
+				},
+				{
+					"filename": "arte-barra-boss",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 276,
+						"h": 80
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 276,
+						"h": 80
+					},
+					"frame": {
+						"x": 1769,
+						"y": 3,
+						"w": 276,
+						"h": 80
+					}
+				},
+				{
+					"filename": "efeito-golpe",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 256,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 256,
+						"h": 64
+					},
+					"frame": {
+						"x": 1769,
+						"y": 89,
+						"w": 256,
+						"h": 64
+					}
+				},
+				{
+					"filename": "arte-tiles",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1664,
+						"h": 32
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1664,
+						"h": 32
+					},
+					"frame": {
+						"x": 3,
+						"y": 137,
+						"w": 1664,
+						"h": 32
+					}
+				},
+				{
+					"filename": "arte-mana",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 64,
+						"h": 12
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 64,
+						"h": 12
+					},
+					"frame": {
+						"x": 1673,
+						"y": 137,
+						"w": 64,
+						"h": 12
+					}
+				},
+				{
+					"filename": "mao-escudo",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 20,
+						"h": 20
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 20,
+						"h": 20
+					},
+					"frame": {
+						"x": 1743,
+						"y": 137,
+						"w": 20,
+						"h": 20
+					}
+				},
+				{
+					"filename": "ferreiro",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 256,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 256,
+						"h": 64
+					},
+					"frame": {
+						"x": 1769,
+						"y": 159,
+						"w": 256,
+						"h": 64
+					}
+				},
+				{
+					"filename": "arte-icone-dragao",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 30,
+						"h": 30
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 30,
+						"h": 30
+					},
+					"frame": {
+						"x": 1673,
+						"y": 155,
+						"w": 30,
+						"h": 30
+					}
+				},
+				{
+					"filename": "arte-moldura",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 24,
+						"h": 24
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 24,
+						"h": 24
+					},
+					"frame": {
+						"x": 1709,
+						"y": 155,
+						"w": 24,
+						"h": 24
+					}
+				},
+				{
+					"filename": "cavaleiro-sem-arma",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1536,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1536,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 175,
+						"w": 1536,
+						"h": 64
+					}
+				},
+				{
+					"filename": "arte-mochila",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 116,
+						"h": 145
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 116,
+						"h": 145
+					},
+					"frame": {
+						"x": 1545,
+						"y": 175,
+						"w": 116,
+						"h": 145
+					}
+				},
+				{
+					"filename": "cavaleiro",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1536,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1536,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 245,
+						"w": 1536,
+						"h": 64
+					}
+				},
+				{
+					"filename": "arte-lava",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 96,
+						"h": 18
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 96,
+						"h": 18
+					},
+					"frame": {
+						"x": 1667,
+						"y": 191,
+						"w": 96,
+						"h": 18
+					}
+				},
+				{
+					"filename": "municao-ui",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 96,
+						"h": 16
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 96,
+						"h": 16
+					},
+					"frame": {
+						"x": 1667,
+						"y": 215,
+						"w": 96,
+						"h": 16
+					}
+				},
+				{
+					"filename": "guarda",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 256,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 256,
+						"h": 64
+					},
+					"frame": {
+						"x": 1769,
+						"y": 229,
+						"w": 256,
+						"h": 64
+					}
+				},
+				{
+					"filename": "arte-loja",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 340,
+						"h": 183
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 340,
+						"h": 183
+					},
+					"frame": {
+						"x": 1667,
+						"y": 299,
+						"w": 340,
+						"h": 183
+					}
+				},
+				{
+					"filename": "velak-chamas",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 192,
+						"h": 48
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 192,
+						"h": 48
+					},
+					"frame": {
+						"x": 1769,
+						"y": 488,
+						"w": 192,
+						"h": 48
+					}
+				},
+				{
+					"filename": "velak-corpo",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1440,
+						"h": 128
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1440,
+						"h": 128
+					},
+					"frame": {
+						"x": 3,
+						"y": 315,
+						"w": 1440,
+						"h": 128
+					}
+				},
+				{
+					"filename": "arte-status",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 166,
+						"h": 70
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 166,
+						"h": 70
+					},
+					"frame": {
+						"x": 1449,
+						"y": 326,
+						"w": 166,
+						"h": 70
+					}
+				},
+				{
+					"filename": "municao",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 144,
+						"h": 24
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 144,
+						"h": 24
+					},
+					"frame": {
+						"x": 1449,
+						"y": 402,
+						"w": 144,
+						"h": 24
+					}
+				},
+				{
+					"filename": "arte-equipamento",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 136,
+						"h": 145
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 136,
+						"h": 145
+					},
+					"frame": {
+						"x": 1449,
+						"y": 432,
+						"w": 136,
+						"h": 145
+					}
+				},
+				{
+					"filename": "items",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 448,
+						"h": 16
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 448,
+						"h": 16
+					},
+					"frame": {
+						"x": 1591,
+						"y": 542,
+						"w": 448,
+						"h": 16
+					}
+				},
+				{
+					"filename": "arte-atalhos",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 110,
+						"h": 36
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 110,
+						"h": 36
+					},
+					"frame": {
+						"x": 1591,
+						"y": 488,
+						"w": 110,
+						"h": 36
+					}
+				},
+				{
+					"filename": "arte-menu",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 405,
+						"h": 255
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 405,
+						"h": 255
+					},
+					"frame": {
+						"x": 1591,
+						"y": 564,
+						"w": 405,
+						"h": 255
+					}
+				},
+				{
+					"filename": "dragao",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1280,
+						"h": 112
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1280,
+						"h": 112
+					},
+					"frame": {
+						"x": 3,
+						"y": 449,
+						"w": 1280,
+						"h": 112
+					}
+				},
+				{
+					"filename": "arte-registro",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 129,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 129,
+						"h": 64
+					},
+					"frame": {
+						"x": 1289,
+						"y": 449,
+						"w": 129,
+						"h": 64
+					}
+				},
+				{
+					"filename": "velak-rosto",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 128,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 128,
+						"h": 64
+					},
+					"frame": {
+						"x": 1289,
+						"y": 519,
+						"w": 128,
+						"h": 64
+					}
+				},
+				{
+					"filename": "arte-bussola",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 112,
+						"h": 108
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 112,
+						"h": 108
+					},
+					"frame": {
+						"x": 1423,
+						"y": 583,
+						"w": 112,
+						"h": 108
+					}
+				},
+				{
+					"filename": "arte-impacto",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 106,
+						"h": 18
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 106,
+						"h": 18
+					},
+					"frame": {
+						"x": 1423,
+						"y": 697,
+						"w": 106,
+						"h": 18
+					}
+				},
+				{
+					"filename": "velak-despertar",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1120,
+						"h": 128
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1120,
+						"h": 128
+					},
+					"frame": {
+						"x": 3,
+						"y": 567,
+						"w": 1120,
+						"h": 128
+					}
+				},
+				{
+					"filename": "projeteis",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 288,
+						"h": 24
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 288,
+						"h": 24
+					},
+					"frame": {
+						"x": 1129,
+						"y": 589,
+						"w": 288,
+						"h": 24
+					}
+				},
+				{
+					"filename": "arte-vida",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 100,
+						"h": 12
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 100,
+						"h": 12
+					},
+					"frame": {
+						"x": 1129,
+						"y": 567,
+						"w": 100,
+						"h": 12
+					}
+				},
+				{
+					"filename": "cavaleiro-ataques",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 512
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 512
+					},
+					"frame": {
+						"x": 3,
+						"y": 701,
+						"w": 1024,
+						"h": 512
+					}
+				},
+				{
+					"filename": "projeteis-voo",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 384,
+						"h": 288
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 384,
+						"h": 288
+					},
+					"frame": {
+						"x": 1033,
+						"y": 701,
+						"w": 384,
+						"h": 288
+					}
+				},
+				{
+					"filename": "velak-adaga-drop",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 384,
+						"h": 48
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 384,
+						"h": 48
+					},
+					"frame": {
+						"x": 1033,
+						"y": 995,
+						"w": 384,
+						"h": 48
+					}
+				},
+				{
+					"filename": "velak-dissolver",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 800,
+						"h": 128
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 800,
+						"h": 128
+					},
+					"frame": {
+						"x": 1033,
+						"y": 1049,
+						"w": 800,
+						"h": 128
+					}
+				},
+				{
+					"filename": "mao-adaga-sonho",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 1033,
+						"y": 1183,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "esqueleto",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 1219,
+						"w": 1024,
+						"h": 64
+					}
+				},
+				{
+					"filename": "goblin",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 1289,
+						"w": 1024,
+						"h": 64
+					}
+				},
+				{
+					"filename": "lobo",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 1359,
+						"w": 1024,
+						"h": 64
+					}
+				},
+				{
+					"filename": "orc",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 1429,
+						"w": 1024,
+						"h": 64
+					}
+				},
+				{
+					"filename": "mao-alabarda",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 3,
+						"y": 1499,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-arco",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 3,
+						"y": 1761,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-azagaia",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 649,
+						"y": 1499,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-besta",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 649,
+						"y": 1761,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-brasa",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 1295,
+						"y": 1761,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-cimitarra",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 1295,
+						"y": 1445,
+						"w": 640,
+						"h": 256
+					}
+				}
+			]
+		},
+		{
+			"image": "arte-1.png",
+			"format": "RGBA8888",
+			"size": {
+				"w": 1938,
+				"h": 1520
+			},
+			"scale": 1,
+			"frames": [
+				{
+					"filename": "rato",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 3,
+						"w": 1024,
+						"h": 64
+					}
+				},
+				{
+					"filename": "mao-espada-cavaleiro",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 1033,
+						"y": 3,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "troll-chefe",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 73,
+						"w": 1024,
+						"h": 64
+					}
+				},
+				{
+					"filename": "troll",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 3,
+						"y": 143,
+						"w": 1024,
+						"h": 64
+					}
+				},
+				{
+					"filename": "mao-espada-dentada",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 3,
+						"y": 213,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-espada-enferrujada",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 649,
+						"y": 265,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-espada-fogo-dourado",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 3,
+						"y": 475,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-espada-longa",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 1295,
+						"y": 265,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-espada-madeira",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 649,
+						"y": 527,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-espada-sombras",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 3,
+						"y": 737,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-espada",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 1295,
+						"y": 527,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-flamberge",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 649,
+						"y": 789,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-gladio-bronze",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 3,
+						"y": 999,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-lamina-runica",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 1295,
+						"y": 789,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-lanca",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 3,
+						"y": 1261,
+						"w": 640,
+						"h": 256
+					}
+				}
+			]
+		}
+	],
+	"meta": {
+		"app": "https://github.com/odrick/free-tex-packer-core",
+		"version": "0.5.0"
+	}
+}

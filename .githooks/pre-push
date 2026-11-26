@@ -1,0 +1,3 @@
+#!/bin/sh
+# Bloqueia o push se npm run checar falhar.
+exec npm run checar --silent

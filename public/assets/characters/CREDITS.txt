@@ -1,0 +1,14 @@
+Aventuras de G
+Cavaleiro, criaturas, ferreiro, guarda e dragão: pacote download.zip fornecido pelo usuário.
+Vila, cripta, pico, molduras da interface, ícones de armas, munição, projéteis e efeitos: pacote jogo.zip fornecido pelo usuário.
+Recortes, transparência e integração dos sprites: projeto Aventuras de G.
+Ícones de equipamento base, arco e besta: pixel art original do projeto.
+Fonte bitmap gerada a partir de DejaVu Sans Mono.
+Áudio sintetizado para este projeto.
+Velak, Covil do Sonho, efeitos e Adaga do Sonho: pacote Velak boss final esboco.zip fornecido pelo usuário.
+Trilha do Velak: Velak boss battlew.mp3 fornecido pelo usuário.
+Trilha do Varkhaz: "Epic Dark Battle Music • Where Is Your God Now", de RokNardin, a partir de 0:31 (arquivo fornecido pelo usuário).
+O projeto produziu a paleta de 58 cores, o retoque das texturas, os tiles animados, as luzes e a moldura em pixel art.
+Efeitos de combate: síntese original do projeto com jsfxr e ZzFX.
+Armas em mão, ícones, escudo, variações de projétil e poses de ataque desenhados para Aventuras de G. Corpo retocado a partir do cavaleiro fornecido pelo usuário.
+Ciclo de caminhada do herói (cavaleiro e cavaleiro-sem-arma, 6 quadros por direção): gerado por scripts/arte/caminhada-heroi.mjs a partir dos quadros parados do cavaleiro fornecido pelo usuário; pernas laterais redesenhadas em pixel art com cores da paleta de 58 do projeto. Sem asset de terceiros.

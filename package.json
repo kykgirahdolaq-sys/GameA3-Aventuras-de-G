@@ -1,0 +1,103 @@
+{
+  "name": "aventuras-de-g",
+  "private": true,
+  "version": "0.9.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "smoke": "node scripts/smoke-jogo.mjs",
+    "build": "tsc --noEmit && node --check server/index.mjs && node --check scripts/launcher.mjs && node --check electron/main.cjs && vite build",
+    "test": "vitest run",
+    "preview": "vite preview --host 0.0.0.0",
+    "online": "node server/index.mjs",
+    "app": "vite build && electron .",
+    "app:instalador": "vite build && electron-builder --win nsis",
+    "arte:capturas": "node scripts/arte/capturas.mjs",
+    "arte:diff": "node scripts/arte/diff.mjs",
+    "arte:paleta": "node scripts/arte/paleta.mjs",
+    "arte:atlas": "node scripts/arte/atlas.mjs",
+    "arte:mapas": "node scripts/arte/cenarios.mjs",
+    "arte:arenas": "node scripts/arte/arenas.mjs",
+    "arte:troll": "node scripts/arte/troll-chefe.mjs",
+    "arte:check": "node scripts/arte/check.mjs",
+    "arte:efeitos": "node scripts/arte/efeitos.mjs",
+    "arte:fps": "node scripts/arte/desempenho.mjs",
+    "arte:armas": "node scripts/arte/armas.mjs",
+    "arte:desenhar-armas": "node scripts/arte/desenhar-armas.mjs",
+    "arte:espadas": "node scripts/arte/espadas.mjs",
+    "arte:movimento": "node scripts/arte/movimento.mjs",
+    "arte:pocoes": "node scripts/arte/pocoes.mjs",
+    "arte:folha": "node scripts/arte/folha.mjs",
+    "arte:caminhada": "node scripts/arte/caminhada-heroi.mjs",
+    "arte:baseline": "node scripts/arte/baseline-verificar.mjs",
+    "arte:alarme": "node scripts/arte/alarme-quadros.mjs",
+    "checar": "node scripts/checar.mjs",
+    "andar:visual": "node scripts/andar-visual.mjs",
+    "mapa": "node scripts/mapa.mjs",
+    "hooks": "git config core.hooksPath .githooks",
+    "prepare": "git config core.hooksPath .githooks || exit 0"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.29",
+    "@colyseus/schema": "^5.0.51",
+    "@colyseus/sdk": "^0.18.10",
+    "@colyseus/ws-transport": "^0.18.5",
+    "grid-engine": "2.48.2",
+    "phaser": "3.90.0",
+    "phaser3-rex-plugins": "1.80.20"
+  },
+  "devDependencies": {
+    "@tweakpane/core": "^2.0.5",
+    "@types/stats.js": "^0.17.4",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "free-tex-packer-core": "^0.5.0",
+    "image-q": "^4.0.0",
+    "phaser-animated-tiles": "^2.0.2",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.65.1",
+    "pngjs": "^7.0.0",
+    "sharp": "^0.35.5",
+    "stats.js": "^0.17.0",
+    "tweakpane": "^4.0.5",
+    "typescript": "~5.9.3",
+    "upng-js": "^2.1.0",
+    "vite": "^7.3.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "description": "RPG 2D em pixel art",
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "br.aventurasdeg.jogo",
+    "productName": "Aventuras de G",
+    "asar": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "icone.ico",
+      "package.json",
+      "!**/node_modules/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icone.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Aventuras de G",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "npmRebuild": false,
+    "nodeGypRebuild": false
+  }
+}

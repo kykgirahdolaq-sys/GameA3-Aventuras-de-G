@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "mapa": "ruinas",
+  "nivel": 4,
+  "xp": 20,
+  "vida": 80,
+  "mana": 12,
+  "ouro": 70,
+  "dragaoDerrotado": true,
+  "mochila": ["arco", null],
+  "equipamento": { "arma": "espada" }
+}
