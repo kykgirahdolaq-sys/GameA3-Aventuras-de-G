@@ -207,6 +207,8 @@ export function showItemIcon(image: Phaser.GameObjects.Image, item?: Item): Phas
 export function tickItemIcons(time: number): void {
   for (const image of animatedIcons) {
     const aura = image.getData('aura') as SwordAura | undefined;
-    if (aura && image.active) image.setFrame(auraFrame(aura, time));
+    if (!aura || !image.active) continue;
+    const frame = auraFrame(aura, time);
+    if (Number(image.frame.name) !== frame) image.setFrame(frame);
   }
 }

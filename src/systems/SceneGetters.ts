@@ -76,18 +76,14 @@ export class SceneGetters {
 
   get minimap(): MinimapData {
     const { width, height } = this.host.board();
-    return {
-      width,
-      height,
-      markers: [
-        ...this.host.portals().map(({ tile }) => ({ tile, color: 0xf7bc58 })),
-        ...[...this.host.merchants()].map(tile => ({ tile, color: 0x9be497 })),
-        ...[...this.host.monsters()].map(monster => ({
-          tile: this.host.tileOf(monster.id), color: this.isBoss(monster) ? 0xff833d : 0xf05e54
-        })),
-        { tile: this.position, color: 0xfaf8e0 }
-      ]
-    };
+    const markers: MinimapData['markers'] = [];
+    for (const { tile } of this.host.portals()) markers.push({ tile, color: 0xf7bc58 });
+    for (const tile of this.host.merchants()) markers.push({ tile, color: 0x9be497 });
+    for (const monster of this.host.monsters()) {
+      markers.push({ tile: this.host.tileOf(monster.id), color: this.isBoss(monster) ? 0xff833d : 0xf05e54 });
+    }
+    markers.push({ tile: this.position, color: 0xfaf8e0 });
+    return { width, height, markers };
   }
 
   get bossStatus(): BossStatus | undefined {

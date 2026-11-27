@@ -161,6 +161,7 @@ export function createEnemyCombat(scene: GameScene): EnemyCombat {
       turnTowards: (monster, direction) => scene.gridEngine.turnTowards(monster.id, direction),
       pose: (monster, name, duration) => scene.sceneVisuals.pose(monster.id, name, duration),
       hurtPlayer: amount => scene.hurtPlayer(amount),
+      canAct: monster => scene.arena.podeAgir(monster) && !scene.state.performing.has(monster.id),
       heroHidden: monster => scene.classCombat.oculto && !scene.isBoss(monster),
       heroHit: monster => heroiAtingido(scene.consumables, monster.species),
       playCombat: cue => scene.sceneAudio.playCombat(cue),

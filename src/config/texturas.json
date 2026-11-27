@@ -1,7 +1,5 @@
 {
   "efeito-golpe": ["pacotes/golpe.png", 64, 64],
-  "municao": ["pacotes/municao.png", 24, 24],
-  "projeteis": ["pacotes/projeteis.png", 48, 24],
   "items": ["pacotes/armas.png", 16, 16],
   "velak-corpo": ["velak/corpo.png", 160, 128],
   "velak-espirito": ["velak/espirito.png", 160, 128],
@@ -47,18 +45,11 @@
   "dragao": ["pacotes/dragao.png", 160, 112],
   "arte-menu": ["pacotes/menu.png"],
   "arte-bussola": ["pacotes/bussola.png"],
-  "arte-barra-boss": ["pacotes/barra-boss.png"],
-  "arte-lava": ["pacotes/lava.png"],
   "arte-impacto": ["pacotes/impacto.png"],
-  "arte-registro": ["pacotes/registro.png"],
   "arte-loja": ["pacotes/loja.png"],
   "arte-equipamento": ["pacotes/equipamento.png"],
   "arte-mochila": ["pacotes/mochila.png"],
-  "arte-status": ["pacotes/status.png"],
-  "arte-atalhos": ["pacotes/atalhos.png"],
   "arte-mana": ["pacotes/mana.png"],
   "arte-vida": ["pacotes/vida.png"],
-  "arte-icone-dragao": ["pacotes/icone-dragao.png"],
-  "arte-moldura": ["moldura.png"],
-  "arte-tiles": ["../tiles/cenarios.png", 32, 32]
+  "arte-moldura": ["moldura.png"]
 }

@@ -5,7 +5,7 @@ import { localHeroSkin } from '../config/weaponArt';
 import { Monster } from '../entities/Monster';
 import { idleFrame } from '../entities/warrior';
 import { getItem, type Slot, type Shop } from '../config/items';
-import { showItemIcon, tickItemIcons } from '../systems/SwordAura';
+import { showItemIcon } from '../systems/SwordAura';
 import { newProgress, storeProgress, type Progress, type Tile } from '../systems/progress';
 
 import { type MapId } from '../config/world';
@@ -549,7 +549,6 @@ export class GameScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     this.world.tileAnimation.update(delta);
-    tickItemIcons(time);
     if (!this.state.playing || this.state.transitioning) return;
     this.state.playTime += delta;
     this.playerCombat.updateAttack(this.state.playTime);
@@ -582,7 +581,6 @@ export class GameScene extends Phaser.Scene {
     if (this.target) {
       this.world.marker.setAlpha(0.78 + Math.sin(time * 0.012) * 0.20).setPosition(this.target.sprite.x + this.target.sprite.displayWidth / 2, this.target.sprite.y + this.target.sprite.displayHeight - 16);
     }
-    this.enemyCombat.update([...this.world.monsters.values()].filter(monster =>
-      this.arena.podeAgir(monster) && !this.state.performing.has(monster.id)), position, now);
+    this.enemyCombat.update(this.world.monsters.values(), position, now);
   }
 }

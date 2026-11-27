@@ -26,7 +26,7 @@ export class PotionBar {
   private readonly veneno: Label;
 
   constructor(private readonly scene: Phaser.Scene, private readonly poções: () => Consumables | undefined,
-    private readonly x = 351, private readonly y = 180) {
+    x = 351, y = 180) {
     const rotulo = (x: number, y: number, texto: string, cor: number) =>
       scene.add.bitmapText(x, y, 'pixel-8', texto, 8).setTint(cor);
     this.veneno = rotulo(x + passo * (consumiveis.atalhos - 1) + largura, y - 10, 'ENVENENADO', verde).setOrigin(1, 0).setVisible(false);

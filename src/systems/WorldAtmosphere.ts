@@ -8,7 +8,9 @@ const wrap = (value: number, size: number) => ((value % size) + size) % size;
 
 export class WorldAtmosphere {
   private readonly shadows = new Map<Phaser.GameObjects.Sprite, Phaser.GameObjects.Image>();
-  private readonly motes: Phaser.GameObjects.Rectangle[];
+  private readonly motes: { sprite: Phaser.GameObjects.Rectangle; x: number; y: number; phase: number }[];
+  private quality?: Quality;
+  private visibleMotes = 0;
   private readonly lights: Phaser.GameObjects.Image[];
   private readonly vignette: Phaser.GameObjects.Image;
   private readonly mist: Phaser.GameObjects.Image[];
@@ -26,14 +28,17 @@ export class WorldAtmosphere {
       const entry = (tileset.tileData as Record<number, object>)[tile.index - tileset.firstgid];
       if (!entry || !('animation' in entry)) return;
       this.lights.push(scene.add.image(tile.pixelX + 16, tile.pixelY + 17, 'luz-pixel')
-        .setDepth(1301).setBlendMode(Phaser.BlendModes.ADD));
+        .setDepth(1301).setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(config.lightColor).setDisplaySize(config.radius, config.radius));
     });
-    this.motes = Array.from({ length: 180 }, (_, index) => {
+    this.motes = Array.from({ length: config.density }, (_, index) => {
       const size = index % 13 === 0 ? 3 : index % 4 === 0 ? 2 : 1;
-      return scene.add.rectangle(0, 0, size, size, config.color).setDepth(1451).setVisible(false);
+      const sprite = scene.add.rectangle(0, 0, size, size, config.color).setDepth(1451).setVisible(false);
+      return { sprite, x: (index * 0.61803398875 % 1) * width, y: (index * 0.75487766625 % 1) * height,
+        phase: index * 2.399963 };
     });
     this.mist = [0, 1, 2, 3].map(() => scene.add.image(0, 0, 'luz-pixel')
-      .setDisplaySize(245, 38).setScrollFactor(0.04, 0.02).setDepth(1452));
+      .setDisplaySize(245, 38).setScrollFactor(0.04, 0.02).setDepth(1452).setTint(config.color).setAlpha(config.haze));
     this.vignette = scene.add.image(0, 0, 'vinheta-pixel')
       .setOrigin(0).setScrollFactor(0).setDepth(1490).setAlpha(0.35);
   }
@@ -53,6 +58,7 @@ export class WorldAtmosphere {
 
   draw(time: number, view: Phaser.Geom.Rectangle, actors: Map<string, Phaser.GameObjects.Sprite>, quality: Quality): void {
     for (const actor of actors.values()) {
+      if (!actor.active) continue;
       let shadow = this.shadows.get(actor);
       if (!shadow) {
         shadow = this.scene.add.image(0, 0, 'sombra-pixel').setDepth(-1);
@@ -60,8 +66,9 @@ export class WorldAtmosphere {
       }
       const x = Math.round(actor.x + actor.width * (0.5 - actor.originX));
       const y = Math.round(actor.y + actor.height * (1 - actor.originY) - 17);
-      shadow.setPosition(x, y).setVisible(actor.visible).setAlpha(0.45 * actor.alpha)
-        .setDisplaySize(actor.width > 80 ? 48 : 24, actor.width > 80 ? 12 : 8);
+      shadow.setPosition(x, y).setVisible(actor.visible).setAlpha(0.45 * actor.alpha);
+      const width = actor.width > 80 ? 48 : 24;
+      if (shadow.displayWidth !== width) shadow.setDisplaySize(width, width === 48 ? 12 : 8);
     }
     for (const [actor, shadow] of this.shadows) {
       if (!actor.active) {
@@ -70,31 +77,41 @@ export class WorldAtmosphere {
       }
     }
 
+    if (quality !== this.quality) this.applyQuality(quality);
+
     const t = time / 1000;
-    const { color, drift, rise, density, light, lightColor, radius, haze } = this.config;
-    const count = Math.round(density * qualityScale[quality]);
-    for (const [index, mote] of this.motes.entries()) {
-      if (index >= count) {
-        mote.setVisible(false);
-        continue;
-      }
-      const phase = index * 2.399963;
-      const wave = Math.sin(t * 1.25 + phase);
-      const x = Math.round(wrap((index * 0.61803398875 % 1) * this.width + t * drift + wave * 8, this.width));
-      const y = Math.round(wrap((index * 0.75487766625 % 1) * this.height + t * rise + Math.cos(t * 1.5 + phase) * 6, this.height));
+    const { drift, rise, light } = this.config;
+    const dx = t * drift;
+    const dy = t * rise;
+    for (let i = 0; i < this.visibleMotes; i++) {
+      const mote = this.motes[i];
+      const wave = Math.sin(t * 1.25 + mote.phase);
+      const x = Math.round(wrap(mote.x + dx + wave * 8, this.width));
+      const y = Math.round(wrap(mote.y + dy + Math.cos(t * 1.5 + mote.phase) * 6, this.height));
       const inside = x >= view.left && x < view.right && y >= view.top && y < view.bottom;
-      mote.setVisible(inside);
-      if (inside) mote.setPosition(x, y).setFillStyle(color).setAlpha(0.45 + 0.3 * wave);
+      if (mote.sprite.visible !== inside) mote.sprite.setVisible(inside);
+      if (inside) mote.sprite.setPosition(x, y).setAlpha(0.45 + 0.3 * wave);
     }
-    for (const [index, glow] of this.lights.entries()) {
-      const flicker = Math.sin(t * 5 + index * 2.6);
-      glow.setVisible(quality !== 'Baixa').setTint(lightColor).setDisplaySize(radius, radius)
-        .setAlpha(light * (0.86 + flicker * 0.14));
+    if (quality !== 'Baixa') {
+      for (let i = 0; i < this.lights.length; i++) {
+        const flicker = Math.sin(t * 5 + i * 2.6);
+        this.lights[i].setAlpha(light * (0.86 + flicker * 0.14));
+      }
     }
-    for (const [index, fog] of this.mist.entries()) {
-      fog.setVisible(quality === 'Alta').setTint(color).setAlpha(haze)
-        .setPosition(Math.round(wrap(index * 166 + t * 6, 680)) - 85, 95 + index * 40);
+    if (quality === 'Alta') {
+      for (let i = 0; i < this.mist.length; i++) {
+        this.mist[i].setPosition(Math.round(wrap(i * 166 + t * 6, 680)) - 85, 95 + i * 40);
+      }
     }
+  }
+
+  private applyQuality(quality: Quality): void {
+    this.quality = quality;
+    const count = Math.round(this.motes.length * qualityScale[quality]);
+    for (let i = count; i < this.visibleMotes; i++) this.motes[i].sprite.setVisible(false);
+    this.visibleMotes = count;
+    for (const glow of this.lights) glow.setVisible(quality !== 'Baixa');
+    for (const fog of this.mist) fog.setVisible(quality === 'Alta');
     this.vignette.setVisible(quality !== 'Baixa');
   }
 }

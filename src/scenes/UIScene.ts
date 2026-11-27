@@ -3,7 +3,8 @@ import { ammunition } from '../config/ranged';
 import { createStatusBar } from '../ui/statusBar';
 import type { Shop } from '../config/items';
 import { clearProgress, loadProgress, newProgress } from '../systems/progress';
-import { resumo } from '../systems/stats';
+import { manaMax, vidaMax, xpProximo } from '../systems/stats';
+import type { MinimapData } from '../systems/SceneGetters';
 import { BossBar, statusGeralDe } from '../ui/BossBar';
 import { buildWorldMapPanel } from '../ui/WorldMapPanel';
 import { defaultPlazaItems, type PlazaSource } from '../ui/PortalPlaza';
@@ -28,6 +29,7 @@ const gold = 0xd9ad66;
 const muted = 0xa0ad97;
 const panel = 0x251b18;
 const edge = 0x806244;
+const intervaloMinimapa = 100;
 
 type Label = Phaser.GameObjects.BitmapText;
 export class UIScene extends Phaser.Scene {
@@ -51,6 +53,8 @@ export class UIScene extends Phaser.Scene {
   private ammoHud?: Label;
   private ammoIcon?: Phaser.GameObjects.Image;
   private minimapDots?: Phaser.GameObjects.Graphics;
+  private minimapAnterior?: MinimapData;
+  private proximoMinimapa = 0;
   private bossBar?: BossBar;
   private potionBar?: PotionBar;
   private deathBanner?: DeathBanner;
@@ -130,6 +134,8 @@ export class UIScene extends Phaser.Scene {
     this.ammoHud = undefined;
     this.ammoIcon = undefined;
     this.minimapDots = undefined;
+    this.minimapAnterior = undefined;
+    this.proximoMinimapa = 0;
     this.bossBar = undefined;
     this.potionBar = undefined;
     this.deathBanner = new DeathBanner(this, (x, y, w, title, run, primary) => this.button(x, y, w, title, run, primary), () => this.world.muted);
@@ -438,9 +444,18 @@ export class UIScene extends Phaser.Scene {
     else if (!this.mode || this.mode === 'dev-items') this.devToolsPanel.showPanel();
   }
 
-  private updateMinimap(): void {
-    if (!this.minimapDots) return;
-    const { width, height, markers } = this.world.minimap;
+  private updateMinimap(time: number): void {
+    if (!this.minimapDots || time < this.proximoMinimapa) return;
+    this.proximoMinimapa = time + intervaloMinimapa;
+    const atual = this.world.minimap;
+    const { width, height, markers } = atual;
+    const anterior = this.minimapAnterior;
+    if (anterior?.width === width && anterior.height === height && anterior.markers.length === markers.length &&
+        markers.every(({ color, tile }, i) => {
+          const ponto = anterior.markers[i];
+          return ponto.color === color && ponto.tile.x === tile.x && ponto.tile.y === tile.y;
+        })) return;
+    this.minimapAnterior = atual;
     this.minimapDots.clear();
     for (const { tile, color } of markers) {
       const radius = color === 0xfaf8e0 ? 1.5 : 0.85;
@@ -458,7 +473,7 @@ export class UIScene extends Phaser.Scene {
   update(time: number): void {
     tickItemIcons(time);
     if (!this.world.playing) return;
-    this.updateMinimap();
+    this.updateMinimap(time);
     const cooldown = this.world.attackCooldown;
     const ready = cooldown.remaining === 0;
     this.cooldownLabel?.setText(ready ? 'ATAQUE PRONTO' : `RECARGA  ${(Math.ceil(cooldown.remaining / 100) / 10).toFixed(1).replace('.', ',')} s`)
@@ -478,14 +493,14 @@ export class UIScene extends Phaser.Scene {
     if (encounter) this.bossBar?.atualizar(statusGeralDe(encounter));
     else this.bossBar?.esconder();
     this.connection?.setText(this.world.onlineStatus);
-    const r = resumo(this.world.progress);
-    const { vida, mana } = this.world.progress;
-    const maximum = [r.vidaMax, r.manaMax, r.xpProximo];
-    this.dica?.setText(r.pontosLivres > 0 ? `C: pontos livres ${r.pontosLivres}` : '');
-    this.stats[0]?.setText(`NÍVEL ${r.nivel}`);
-    [vida, mana, r.xp].forEach((value, index) => {
+    const progress = this.world.progress;
+    const { vida, mana, xp, nivel, pontos } = progress;
+    const maximum = [vidaMax(progress), manaMax(progress), xpProximo(nivel)];
+    this.dica?.setText(pontos > 0 ? `C: pontos livres ${pontos}` : '');
+    this.stats[0]?.setText(`NÍVEL ${nivel}`);
+    this.bars[2]?.setValue(xp / maximum[2]);
+    [vida, mana, xp].forEach((value, index) => {
       const ratio = value / maximum[index];
-      this.bars[index]?.setValue(index === 2 ? ratio : 0);
       const fill = this.statFills[index];
       if (fill) {
         const ghost = this.statGhosts[index];

@@ -25,6 +25,7 @@ export interface EnemyCombatHost {
   playCombat(cue: CombatCue): void;
   hasMonster(monster: Monster): boolean;
   transitioning(): boolean;
+  canAct?(monster: Monster): boolean;
   heroHidden?(monster: Monster): boolean;
   warning(tile: Tile): { destroy(): void };
   schedule(delay: number, callback: () => void): { remove(): void };
@@ -57,7 +58,7 @@ export class EnemyCombat {
   update(monsters: Iterable<Monster>, playerTile: Tile, now: number): void {
     if (!this.active || this.host.transitioning()) return;
     for (const monster of monsters) {
-      if (!this.host.heroHidden?.(monster)) this.think(monster, playerTile, now);
+      if (this.host.canAct?.(monster) !== false && !this.host.heroHidden?.(monster)) this.think(monster, playerTile, now);
       if (this.host.transitioning()) break;
     }
   }
@@ -83,11 +84,15 @@ export class EnemyCombat {
     if (gap === 1 || now < monster.nextAction || this.host.isMoving(monster)) return;
     if (gap <= monster.stats.sight) {
       const maxPathLength = monster.stats.sight + 4;
-      const candidates = this.stopTiles(playerTile, current, area)
-        .map(tile => ({ tile, path: this.host.findPath(current, tile, maxPathLength) }))
-        .filter(result => result.path.path.length > 0)
-        .sort((a, b) => a.path.steps - b.path.steps);
-      if (candidates.length) this.host.moveTo(monster, candidates[0].tile, maxPathLength);
+      let closest: Tile | undefined;
+      let steps = Infinity;
+      for (const tile of this.stopTiles(playerTile, current, area)) {
+        const path = this.host.findPath(current, tile, maxPathLength);
+        if (path.path.length === 0 || path.steps >= steps) continue;
+        closest = tile;
+        steps = path.steps;
+      }
+      if (closest) this.host.moveTo(monster, closest, maxPathLength);
       monster.nextAction = now + 500;
     } else {
       if (distance(current, monster.spawn) > 4) this.host.moveTo(monster, monster.spawn, 24);
