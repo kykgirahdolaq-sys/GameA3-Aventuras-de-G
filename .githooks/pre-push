@@ -3,6 +3,12 @@
 # (carimbo em .git/checar-ok), não repete os ~2 minutos. Mudança só em textos .md depois do
 # carimbo (ex.: anotar o hash no checklist) também conta como testado.
 # O time de bots envia uma vez por etapa com `npm run entregar` (que já roda o checar e grava o carimbo).
+# O push de um worktree define GIT_DIR e outras variáveis para o gancho.
+# Os testes criam repositórios temporários e precisam que cada Git use a pasta em que roda.
+for variavel in $(git rev-parse --local-env-vars); do
+  unset "$variavel"
+done
+
 if node scripts/checar.mjs --ja-testado >/dev/null 2>&1; then
   echo "pre-push: commit ja testado (carimbo do checar), pulando a checagem"
   exit 0
