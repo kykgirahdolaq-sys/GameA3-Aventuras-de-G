@@ -1,5 +1,5 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { distance, utils } from 'image-q';
 import UPNG from 'upng-js';
@@ -22,9 +22,9 @@ export const cores = Object.values(rampas).flat();
 const hex = valor => [0, 2, 4].map(inicio => parseInt(valor.slice(inicio, inicio + 2), 16));
 const cor = valor => utils.Point.createByRGBA(...hex(valor), 255);
 const arquivos = ['pacotes/', 'velak/'];
-const nomesFundos = { cidade: 'pacotes/cidade.jpg', ruinas: 'pacotes/ruinas.jpg', cume: 'pacotes/cume.jpg', sonho: 'velak/arena.jpg' };
+const nomesFundos = { ruinas: 'pacotes/ruinas.jpg', cume: 'pacotes/cume.jpg', sonho: 'velak/arena.jpg' };
 const remapeamento = {
-  cidade: [1.12, 1.16, 1.03], ruinas: [1.04, 1.16, 1.17],
+  ruinas: [1.04, 1.16, 1.17],
   cume: [1.13, 1.04, 1.02], sonho: [1.05, 1.07, 1.17]
 };
 const sprites = /^(cavaleiro(?:-sem-arma)?|rato|lobo|goblin|esqueleto|orc|troll|ferreiro|guarda|dragao)\.png$/;
@@ -75,19 +75,27 @@ async function converter(origem, destino, multiplicador, limpar = false, tamanho
   await gravarIndexado(destino, data, info.width, info.height);
 }
 
-export async function gerarPaleta() {
+export async function gravarAmostras() {
+  const tonsClareiras = ['090714', '110c1e', '191326', '25192d', '342439', '44344b', '182329', '20352f', '304738', '536248', '271031', '431343', '651f72', '872ea5', 'b64cd4', 'e08df1', '132d29', '20533f', '388854', '50c46e', '7cf297', '37151a', '61231e', '8b2e21', 'bd4429', 'ee6031', 'ff8b37', 'ffd052'];
+  const catalogo = {...rampas, clareiras: tonsClareiras};
+  const todas = Object.values(catalogo).flat();
+  const altura = Math.ceil(todas.length / 8) * 16;
   const gpl = 'GIMP Palette\nName: Aventuras de G\nColumns: 8\n#\n';
-  await writeFile(new URL('paleta.hex', assets), cores.map(c => `#${c}`).join('\n') + '\n');
-  await writeFile(new URL('paleta.gpl', assets), gpl + Object.entries(rampas).flatMap(([nome, tons]) =>
+  await writeFile(new URL('paleta.hex', assets), todas.map(c => `#${c}`).join('\n') + '\n');
+  await writeFile(new URL('paleta.gpl', assets), gpl + Object.entries(catalogo).flatMap(([nome, tons]) =>
     tons.map((tom, i) => `${hex(tom).join(' ')}\t${nome} ${i + 1}`)).join('\n') + '\n');
-  const amostra = Buffer.alloc(128 * 112 * 4);
-  for (let y = 0; y < 112; y++) {
+  const amostra = Buffer.alloc(128 * altura * 4);
+  for (let y = 0; y < altura; y++) {
     for (let x = 0; x < 128; x++) {
-      const tom = cores[Math.floor(y / 16) * 8 + Math.floor(x / 16)];
+      const tom = todas[Math.floor(y / 16) * 8 + Math.floor(x / 16)];
       if (tom) amostra.set([...hex(tom), 255], (y * 128 + x) * 4);
     }
   }
-  await gravarIndexado(new URL('paleta.png', assets), amostra, 128, 112);
+  await gravarIndexado(new URL('paleta.png', assets), amostra, 128, altura);
+}
+
+export async function gerarPaleta() {
+  await gravarAmostras();
   for (const pasta of arquivos) {
     await mkdir(new URL(`arte/${pasta}`, assets), { recursive: true });
     for (const nome of (await readdir(new URL(pasta, assets))).filter(nome => nome.endsWith('.png'))) {
@@ -95,8 +103,14 @@ export async function gerarPaleta() {
     }
   }
   for (const mapa of mapas) {
-    const origem = new URL(nomesFundos[mapa], assets);
     const fundo = new URL(`arte/${mapa}.png`, assets);
+    if (mapa === 'cidade') {
+      // O panorama de Adriel tem paleta própria para o céu, a névoa e a luz dos três portais.
+      await sharp(fileURLToPath(fundo)).resize(129, 72, { fit: 'fill' }).png({ palette: true })
+        .toFile(fileURLToPath(new URL('arte/cidade-mini.png', assets)));
+      continue;
+    }
+    const origem = new URL(nomesFundos[mapa], assets);
     await converter(origem, fundo, remapeamento[mapa]);
     await converter(fundo, new URL(`arte/${mapa}-mini.png`, assets), undefined, false, [129, 72]);
   }

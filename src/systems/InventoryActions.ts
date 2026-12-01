@@ -1,7 +1,10 @@
+import { ehArmaDeChefe } from '../config/arenas';
 import { getItem, stock, type Shop, type Slot } from '../config/items';
-import { ammoIds, ammunition, ammoLimit, type AmmoFamily, type AmmoId } from '../config/ranged';
+import { ammoIds, ammunition, type AmmoFamily, type AmmoId } from '../config/ranged';
 import type { Progress, Tile } from './progress';
 import { cabeNaMochila, guardarNaMochila, gastarDoEspaco } from './Consumables';
+import { espadaForjavel } from '../config/forja';
+import { possuiEspadaForjavel } from './ArmaForjavel';
 
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
@@ -28,12 +31,17 @@ export class InventoryActions {
   }
 
   pickup(id: string, tile: Tile, consume: () => void): boolean {
-    if (!this.host.playing() || this.host.flying()) return false;
+    if (!this.host.playing() || this.host.flying() || this.host.transitioning() || !getItem(id)) return false;
+    const p = this.host.progress;
+    if (ehArmaDeChefe(id) && (p.mochila.includes(id) || p.equipamento.arma === id)) return false;
+    if (id === espadaForjavel && possuiEspadaForjavel(p)) return false;
     if (distance(this.host.playerTile(), tile) > 1) { this.host.say('Aproxime-se para recolher o item.'); return false; }
     if (!cabeNaMochila(this.host.progress, id)) { this.host.say('A mochila está cheia.'); return false; }
     guardarNaMochila(this.host.progress, id);
+    if (id === espadaForjavel) this.host.progress.forjaNivel = 1;
     if (id === 'brasa') this.host.progress.brasaPendente = false;
     if (id === 'espada-fogo-dourado') this.host.progress.fogoPendente = false;
+    if (ehArmaDeChefe(id) && p.armasBossPendentes) p.armasBossPendentes = p.armasBossPendentes.filter(item => item !== id);
     if (id === 'adaga-sonho') this.host.progress.sonhoPendente = false;
     consume();
     this.host.say(`Você recolheu ${getItem(id)!.nome}.`); this.host.sound(); this.host.save();
@@ -62,16 +70,9 @@ export class InventoryActions {
 
   sell(index: number, shop: Shop): void {
     const p = this.host.progress; const id = p.mochila[index]; const item = id && getItem(id);
-    if (!item || !this.canTrade(shop)) return;
-    if (item.id === 'adaga-sonho' || item.id === 'brasa') { this.host.say(`${item.nome} é uma relíquia única.`); return; }
+    if (!item || shop !== 'mercador' || !this.canTrade(shop)) return;
+    if (ehArmaDeChefe(item.id) || item.id === 'brasa') { this.host.say(`${item.nome} é uma relíquia única.`); return; }
     p.ouro += Math.floor(item.preco / 2); gastarDoEspaco(p, index); this.host.say(`Você vendeu ${item.nome}.`); this.host.save();
-  }
-
-  buyAmmo(id: AmmoId): void {
-    const p = this.host.progress; if (!this.host.playing() || this.host.transitioning() || !this.canTrade('ferreiro')) return;
-    const ammo = ammunition[id]; const count = p.municao[id] ?? 0;
-    if (count + ammo.pack > ammoLimit || p.ouro < ammo.price) { this.host.say(count + ammo.pack > ammoLimit ? 'Limite de munição atingido.' : 'Você precisa de mais moedas.'); return; }
-    p.ouro -= ammo.price; p.municao[id] = count + ammo.pack; this.host.say(`Você comprou ${ammo.pack}x ${ammo.name}.`); this.host.sound(); this.host.save();
   }
 
   selectAmmo(id: AmmoId): void {

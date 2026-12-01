@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { BossConfig } from '../config/chefes';
+import type { SomChefe } from '../config/audioChefes';
 import type { BossAlvo, BossFx } from '../systems/BossEncounter';
+import { deixaCorpo } from '../systems/ChefeCorpo';
 
 type Alvo = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
   & Phaser.GameObjects.Components.Alpha & Phaser.GameObjects.Components.Visible;
@@ -18,10 +20,12 @@ function comoAlvo(alvo: BossAlvo): Alvo | undefined {
  * As Promises resolvem ao fim da duração da config, ou na hora se a cena fechar no meio.
  */
 export class BossCinematics implements BossFx {
-  constructor(private readonly scene: Phaser.Scene) {}
+  /** `som` toca um som de chefe (respeita Som/Mudo no host). */
+  constructor(private readonly scene: Phaser.Scene, private readonly som?: (cue: SomChefe) => void) {}
 
   entrada(cfg: BossConfig, alvo: BossAlvo): Promise<void> {
     const { duracaoMs, tipo } = cfg.entrada;
+    if (cfg.entrada.som) this.som?.(cfg.entrada.som);
     return this.run(duracaoMs, (add, limpar) => {
       const { scene } = this;
       const veil = add(scene.add.rectangle(0, 0, 480, 270, 0x15132c, 0.52).setOrigin(0).setScrollFactor(0).setDepth(veilDepth));
@@ -90,10 +94,12 @@ export class BossCinematics implements BossFx {
       const body = comoAlvo(alvo);
       if (!body) return;
       // Ao fim o sprite some (invisível, sem destruir: quem o criou decide o resto).
-      limpar(() => { if (body.active) body.setVisible(false); });
+      // Chefe que deixa corpo (Varkhaz, Grakkar): treme a tela, mas o sprite NÃO encolhe nem some (quem decide é `deixarCorpo`).
+      const corpo = deixaCorpo(cfg.id);
+      if (!corpo) limpar(() => { if (body.active) body.setVisible(false); });
       if (tipo === 'desabar') {
         scene.cameras.main.shake(duracaoMs * 0.5, 0.01);
-        scene.tweens.add({ targets: body, y: body.y + 10, scaleY: body.scaleY * 0.25, alpha: 0, duration: duracaoMs, ease: 'Cubic.In' });
+        if (!corpo) scene.tweens.add({ targets: body, y: body.y + 10, scaleY: body.scaleY * 0.25, alpha: 0, duration: duracaoMs, ease: 'Cubic.In' });
       } else {
         (body as Partial<Phaser.GameObjects.Sprite>).setTintFill?.(0xdce6e9);
         scene.tweens.add({ targets: body, alpha: 0, scaleX: body.scaleX * 1.1, scaleY: body.scaleY * 1.1, duration: duracaoMs, ease: 'Sine.In' });

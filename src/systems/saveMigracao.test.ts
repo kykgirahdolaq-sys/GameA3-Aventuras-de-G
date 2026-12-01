@@ -1,3 +1,4 @@
+import { layoutVilaAtual } from './arenaProgress';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadProgress, newProgress, saveKey, storeProgress } from './progress';
@@ -27,7 +28,7 @@ describe('A.5: migração com saves reais antigos', () => {
     expect(bruto.arenasVencidas).toBeUndefined();
     const p = carregar('save-v1-minimo.json');
     expect(p.arenasVencidas).toEqual([]);
-    expect(p.layoutVila).toBe(2);
+    expect(p.layoutVila).toBe(layoutVilaAtual);
     expect(p.mapa).toBe('cidade');
   });
 
@@ -46,10 +47,10 @@ describe('A.5: migração com saves reais antigos', () => {
     const p = carregar('save-v1-velak-derrotado.json');
     expect(p.arenasVencidas).toEqual(['cripta', 'pico', 'covil']);
     expect(p.mochila).toContain('adaga-sonho');
-    expect(p.mochila).toContain('brasa');
+    expect(p.mochila).not.toContain('brasa');
   });
 
-  it('(e) layoutVila diferente de 2 zera a posição na cidade', () => {
+  it('(e) layoutVila antigo zera a posição na cidade', () => {
     const p = carregar('save-v1-velak-derrotado.json');
     expect(p.mapa).toBe('cidade');
     expect(p.posicao).toBeNull();

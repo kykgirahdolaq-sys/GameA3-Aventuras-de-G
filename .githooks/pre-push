@@ -1,3 +1,10 @@
 #!/bin/sh
-# Bloqueia o push se npm run checar falhar.
+# Bloqueia o push se npm run checar falhar. Se este commit já passou no checar completo
+# (carimbo em .git/checar-ok), não repete os ~2 minutos. Mudança só em textos .md depois do
+# carimbo (ex.: anotar o hash no checklist) também conta como testado.
+# O time de bots envia uma vez por etapa com `npm run entregar` (que já roda o checar e grava o carimbo).
+if node scripts/checar.mjs --ja-testado >/dev/null 2>&1; then
+  echo "pre-push: commit ja testado (carimbo do checar), pulando a checagem"
+  exit 0
+fi
 exec npm run checar --silent

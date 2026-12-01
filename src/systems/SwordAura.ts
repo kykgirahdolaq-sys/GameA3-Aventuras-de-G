@@ -1,5 +1,8 @@
+import { ehArmaDeChefe } from '../config/arenas';
 import type Phaser from 'phaser';
 import type { Item, SwordAura } from '../config/items';
+import { garethDirecoes, garethEspada } from '../config/gareth';
+import { nivelForjado, niveisForja } from '../config/forja';
 
 /**
  * Aura animada das espadas lendárias, em pixel art.
@@ -39,6 +42,12 @@ const styles: Record<SwordAura, Style> = {
     spark: [0xd8c7ff, 0x9588e2, 0x6257a9],
     reach: 2.4, up: 0.7, down: 1.2, speed: 0.9, wobble: 1.05, sparks: 3, rise: 1.1, frameMs: 120
   }
+};
+
+const forja: Style = {
+  ramp: [0x283b64, 0x5068ab, 0x87bbef, 0xd8ebff, 0xffe6af],
+  spark: [0x87bbef, 0xd8ebff, 0xffe6af],
+  reach: 1.2, up: 0.8, down: 1.3, speed: 1.1, wobble: 0.65, sparks: 1, rise: 1.4, frameMs: 90
 };
 
 const hash = (x: number, y: number, seed: number) => {
@@ -128,6 +137,30 @@ function readCanvas(scene: Phaser.Scene, key: string): CanvasRenderingContext2D 
   return source.getContext('2d', { willReadFrequently: true })!;
 }
 
+/** Reutiliza a aura de silhueta e gera cada faixa só quando é equipada pela primeira vez. */
+export function auraDaForja(scene: Phaser.Scene, nivel: number | undefined, direcao: number, impacto: boolean) {
+  const faixa = niveisForja[nivelForjado(nivel) - 1].aura;
+  const pulso = faixa === 5 && impacto ? 1.3 : 0;
+  const key = `aura-forja-${faixa}${pulso ? '-impacto' : ''}`;
+  if (!scene.textures.exists(key)) {
+    const hand = readCanvas(scene, garethEspada);
+    const sheet = document.createElement('canvas');
+    sheet.width = auraFrameCount * 64;
+    sheet.height = garethDirecoes.length * 64;
+    const out = new ImageData(sheet.width, sheet.height);
+    const style = { ...forja, reach: forja.reach + (faixa - 1) * 0.7, sparks: faixa * 2 - 1 };
+    for (let d = 0; d < garethDirecoes.length; d++) {
+      const pixels = hand.getImageData(d * 64, 0, 64, 64).data;
+      const alpha = Uint8ClampedArray.from({ length: 64 * 64 }, (_, i) => pixels[i * 4 + 3]);
+      paintAura(alpha, 64, 64, style, out, 0, d * 64, 41 + d, pulso, 1);
+    }
+    sheet.getContext('2d')!.putImageData(out, 0, 0);
+    const texture = scene.textures.addCanvas(key, sheet)!;
+    scene.textures.addSpriteSheet('', texture, { frameWidth: 64, frameHeight: 64 });
+  }
+  return { key, frame: direcao * auraFrameCount + Math.floor(scene.time.now / forja.frameMs) % auraFrameCount };
+}
+
 /** Gera `aura-<id>` (40 poses × 8 quadros de 64×64) e `icone-<id>` (8 quadros de 16×16). */
 export function createSwordAuras(scene: Phaser.Scene, swords: Item[]): void {
   for (const item of swords) {
@@ -190,6 +223,10 @@ const animatedIcons = new Set<Phaser.GameObjects.Image>();
  * e passam a ser atualizadas por `tickItemIcons`.
  */
 export function showItemIcon(image: Phaser.GameObjects.Image, item?: Item): Phaser.GameObjects.Image {
+  if (ehArmaDeChefe(item?.id)) {
+    animatedIcons.delete(image);
+    return image.setData('aura', undefined).setTexture(`reliquia-icone-${item.id}`);
+  }
   const aura = auraOf(item);
   if (item && aura) {
     image.setTexture(`icone-${item.id}`, auraFrame(aura, image.scene.time.now)).setData('aura', aura);

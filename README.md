@@ -1,10 +1,14 @@
 # GameA3 – Aventuras de G
 
-RPG 2D em pixel art com combate em grade. Você começa na Vila do Carvalho. Compre equipamentos com Alda, prepare sua arma na forja de Bram e siga ao norte para a Cripta do Vigia. A saída superior da cripta leva ao Pico das Cinzas, onde Varkhaz guarda a arena.
+RPG 2D em pixel art com combate em grade. Você começa na Vila de Adriel. Use o portal da Cripta para enfrentar Grakkar e recolher o Lamento da Floresta. Ao voltar à vila, leve a arma à forja de Bram.
 
 ## Instalar como aplicativo do Windows
 
 O jogo também roda como app de desktop (Electron), sem navegador nem servidor.
+
+Se recebeu o ZIP do instalador, extraia tudo e abra `Instalar-Rapido.cmd`. O pacote já inclui o código do jogo. Instale o Git para Windows e o Node.js 24 se ainda faltarem. Na primeira instalação, mantenha a internet conectada enquanto as dependências são baixadas. O instalador guarda sua própria cópia em `%LOCALAPPDATA%\AventurasDeG-Instalador\jogo`. Depois, abra o jogo pelo atalho. O launcher consulta a `main` do GitHub para as próximas atualizações. Para instalar outra versão distribuída em ZIP, repita os mesmos dois cliques no novo pacote.
+
+Para distribuir um commit, execute `node scripts/empacotar-instalador.mjs <diretório-novo>` na raiz e compacte o conteúdo do diretório em ZIP.
 
 1. Com Node.js e Git instalados, dê dois cliques em `Instalar-Rapido.cmd`. Ele baixa a versão mais recente da `main`, instala a atualização e abre o jogo.
 2. Execute o mesmo script para atualizar. Mudanças só no jogo substituem os arquivos web. A primeira instalação, a migração de `app.asar` e mudanças em `electron/`, `package.json` ou `package-lock.json` usam o instalador completo.
@@ -40,32 +44,46 @@ Abra o endereço exibido pelo Vite. Para verificar o TypeScript, checar o servid
 | Shift | Esquivar um tile na direção do movimento ou para onde o guerreiro está virado |
 | Botão direito no monstro | Marcar ou desmarcar o alvo para mirar e usar habilidades |
 | Botão esquerdo em um item no chão | Recolher o item se estiver ao alcance |
-| I | Abrir ou fechar a mochila. Arraste um item para equipá-lo e clique no equipamento para guardá-lo |
+| I ou clique no retrato | Abrir a mochila. Feche com I ou pelo botão Fechar. Arraste um item para equipá-lo. Selecione um equipamento e clique em Retirar para guardá-lo. Veja os status abaixo do retrato e distribua pontos de atributo abaixo da descrição do item na aba Mochila |
 | E ou clique em Alda/Bram | Negociar quando estiver no tile adjacente |
+| F | Abrir a forja quando estiver ao lado de Bram |
 | 1–4 | Golpe pesado, Lâmina de vento, Investida e Golpe final. Cada habilidade consome mana |
+| F1–F3 | Usar poções ou antídotos. Abra a aljava na mochila e arraste o consumível para um atalho |
 | T | Alternar entre as munições compatíveis em estoque |
 | M ou clique no minimapa | Abrir o mapa geral e ver as regiões descobertas |
 | Esc | Pausar o jogo ou fechar o painel atual |
 
-O progresso normal é salvo a cada dez segundos, ao sair e após ações como comprar ou equipar itens. Ao cair, você acorda na vila com seu equipamento e progresso. Se fechar o jogo durante uma luta com Varkhaz, **Continuar** começa na cripta. A vitória dá XP, ouro e a Lança de Varkhaz. Se a mochila estiver cheia, a lança fica no Pico das Cinzas e reaparece ao voltar até ser recolhida.
+O progresso normal é salvo a cada dez segundos, ao sair e após ações como comprar ou equipar itens. Ao cair, você acorda na vila com seu equipamento e progresso. Se fechar o jogo durante uma arena, **Continuar** retoma na Vila de Adriel. As relíquias derrubadas e ainda não recolhidas também podem ser encontradas junto aos portais da vila.
 
-O minimapa mostra o jogador em branco, lojas em verde, inimigos em vermelho e saídas em dourado. Na arena, saia dos tiles marcados antes do impacto. A segunda fase alterna o sopro com ondas de brasas ao redor do dragão.
+O minimapa circular acompanha o jogador com uma seta clara e mostra lojas em verde, inimigos em vermelho e saídas em dourado. Na arena, saia dos tiles marcados antes do impacto. A segunda fase alterna o sopro com ondas de brasas ao redor do dragão.
 
 ## Exploração e pausa
 
-Siga as trilhas com setas douradas até a borda para mudar de região. O norte leva da vila à cripta e depois ao Pico das Cinzas. Após derrotar Varkhaz, a trilha ao norte do pico leva ao Covil do Sonho. As trilhas ao sul permitem voltar. O mapa geral, aberto com **M** ou pelo minimapa, revela cada região assim que você chega e guarda as descobertas no save.
+Siga as trilhas com setas douradas até a borda para mudar de região. O norte leva da vila à cripta e depois ao Pico das Cinzas. Após derrotar Varkhaz, a trilha ao norte do pico leva ao Templo dos Sonhos. As trilhas ao sul permitem voltar. O mapa geral, aberto com **M** ou pelo minimapa, revela cada região assim que você chega e guarda as descobertas no save.
 
 Com o jogo aberto, **Esc** pausa o combate. No menu de pausa, você pode alternar o som e a tela cheia, continuar ou escolher **Menu inicial**. Seu progresso normal é salvo antes de voltar, e o **Modo dev** continua disponível no menu inicial.
 
 ## Movimento e combate
 
-O guerreiro anda em quatro direções. Um toque breve durante o passo fica na fila para a próxima casa. Use o **clique esquerdo** ou **Espaço** para atacar e **Shift** para esquivar. Golpes, disparos e habilidades do jogador compartilham uma recarga de 0,5 segundo. O contador e a barra no HUD mostram quando o próximo ataque fica disponível. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
+O guerreiro anda em quatro direções. Segurar duas direções perpendiculares alterna os passos e mostra a pose diagonal. Um toque breve durante o passo fica na fila para a próxima casa. Use o **clique esquerdo** ou **Espaço** para atacar e **Shift** para esquivar. Golpes, disparos e habilidades do jogador compartilham uma recarga de 0,5 segundo. Durante a recarga, a sombra sobre os quatro atalhos de ataque recua. A esquiva respeita paredes e inimigos e protege contra dano durante o avanço. Os inimigos comuns sinalizam o tile do ataque antes do impacto.
 
-O visual do guerreiro acompanha a arma e os equipamentos que você veste. O cenário preenche a janela, e a interface compacta se ajusta sem esticar. Use **L** ou clique em **Registro** para expandir as mensagens.
+O visual do guerreiro acompanha a arma e os equipamentos que você veste. O cenário preenche a janela, e a interface compacta se ajusta sem esticar. Use **L** para expandir as mensagens.
+
+## Forja de Bram
+
+Pressione **F** ao lado de Bram para melhorar uma arma que você possui. Cada relíquia cai no nível 1 e recebe quatro melhorias por 20, 35, 55 e 80 moedas. Cada melhoria soma 1 ponto de ataque. A arma conserva o nível ao ser desequipada. A Espada da Cripta continua com a forja própria de dez níveis.
+
+| Chefe | Arma equipada exigida | Relíquia no chão após a vitória |
+| --- | --- | --- |
+| Grakkar | Nenhuma | Lamento da Floresta |
+| Varkhaz | Lamento da Floresta | Chama do Abismo |
+| Velak | Chama do Abismo | Adaga do Sonho |
+
+Entrar na arena de Varkhaz ou Velak sem a arma exigida provoca morte imediata. O requisito vale em qualquer nível de melhoria. Bram oferece apenas a forja, e Alda vende poções de vida pequena, vida grande e mana.
 
 ## Combate à distância
 
-Bram vende armas e lotes de munição em abas separadas. Equipe a arma pela mochila e use a aba **Munição** ou **T** para escolher o tipo. O HUD mostra o tipo carregado e a quantidade restante.
+Equipe a arma pela mochila e use o ícone de munição da mochila ou **T** para escolher o tipo. O HUD mostra o tipo carregado e a quantidade restante.
 
 | Arma | Alcance em tiles | Munição |
 | --- | --- | --- |
@@ -77,9 +95,9 @@ Cada disparo consome uma unidade, inclusive se o alvo se mover antes do impacto.
 
 ## Velak, o chefe final
 
-Derrote Varkhaz e atravesse o portal **Covil do Sonho**, no Pico das Cinzas. Velak tem quatro fases. Primeiro, desvie do sopro e das asas do dragão. O espírito passa a se teleportar e atacar com a adaga. Nas duas últimas fases, o ataque deixa um eco que marca novos tiles. Continue se movendo até o segundo impacto.
+Derrote Varkhaz e atravesse o portal **Templo dos Sonhos** na praça da Vila de Adriel com a **Chama do Abismo** equipada. Velak tem quatro fases. Primeiro, desvie do sopro e das asas do dragão. O espírito passa a se teleportar e atacar com a adaga. Nas duas últimas fases, o ataque deixa um eco que marca novos tiles. Continue se movendo até o segundo impacto.
 
-A **Adaga do Sonho** cai no chão após a vitória. Aproxime-se e clique para recolher. Se a mochila estiver cheia ou você voltar depois, a relíquia fica disponível no covil. Ao equipá-la, você ganha +72 de ataque, +12 de defesa e uma animação de golpe própria.
+A **Adaga do Sonho** cai no chão após a vitória. Aproxime-se e clique para recolher. Se a mochila estiver cheia ou você voltar depois, a relíquia também pode ser recolhida na vila. Ela começa com 72 de ataque e 12 de defesa.
 
 A trilha fornecida usa três loops com sobreposição nas emendas. A fase do dragão usa os primeiros 22 segundos, as fases 2 e 3 compartilham o trecho de 0:22 a 1:00, e a fase final usa o restante da música.
 
@@ -93,7 +111,7 @@ Escolha **Modo dev** no menu inicial para jogar com invulnerabilidade. A sessão
 - **Voltar ao menu** encerra a sessão de teste. Use **Continuar** para retomar o progresso normal.
 
 Cada região tem uma trilha instrumental própria: harpa na Vila do Carvalho, sinos na Cripta do Vigia,
-percussão e metais no Pico das Cinzas e timbres de vidro no Covil do Sonho. Durante a luta com Velak,
+percussão e metais no Pico das Cinzas e timbres de vidro no Templo dos Sonhos. Durante a luta com Velak,
 a música acompanha as fases do chefe. Use o botão **Som** para silenciar o jogo.
 
 ## Modo online

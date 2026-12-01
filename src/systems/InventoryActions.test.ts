@@ -50,24 +50,24 @@ describe('InventoryActions: mochila e equipamento', () => {
 
   it('troca equipamento com o item da mochila e permite retirar depois', () => {
     const f = fixture();
-    f.progress.mochila[0] = 'arco';
+    f.progress.mochila[0] = 'lamento-floresta';
     expect(f.actions.equip(0, 'arma')).toBe(true);
-    expect(f.progress.equipamento.arma).toBe('arco');
+    expect(f.progress.equipamento.arma).toBe('lamento-floresta');
     expect(f.progress.mochila[0]).toBe('espada');
     f.actions.unequip('arma');
     expect(f.progress.equipamento.arma).toBeUndefined();
-    expect(f.progress.mochila[1]).toBe('arco');
+    expect(f.progress.mochila[1]).toBe('lamento-floresta');
     expect(f.save).toHaveBeenCalledTimes(2);
     expect(f.sound).toHaveBeenCalledTimes(1);
   });
 
   it('não retira equipamento nem consome drop quando a mochila está cheia', () => {
     const f = fixture();
-    f.progress.mochila.fill('arco');
+    f.progress.mochila.fill('cota');
     f.progress.brasaPendente = true;
     f.actions.unequip('arma');
     const consume = vi.fn();
-    expect(f.actions.pickup('brasa', { x: 1, y: 0 }, consume)).toBe(false);
+    expect(f.actions.pickup('lamento-floresta', { x: 1, y: 0 }, consume)).toBe(false);
     expect(f.progress.equipamento.arma).toBe('espada');
     expect(f.progress.brasaPendente).toBe(true);
     expect(consume).not.toHaveBeenCalled();
@@ -80,15 +80,17 @@ describe('InventoryActions: loja e munição', () => {
   it('compra apenas itens em estoque e debita ouro e mochila corretamente', () => {
     const f = fixture();
     f.actions.buy('cota', 'mercador');
-    expect(f.progress.ouro).toBe(13);
-    expect(f.progress.mochila[0]).toBe('cota');
+    f.actions.buy('antidoto', 'mercador');
+    f.actions.buy('espada', 'ferreiro');
+    expect(f.progress.ouro).toBe(35);
+    expect(f.progress.mochila[0]).toBeNull();
+    f.actions.buy('pocao-vida-pequena', 'mercador');
+    expect(f.progress.ouro).toBe(23);
+    expect(f.progress.mochila[0]).toBe('pocao-vida-pequena');
     expect(f.save).toHaveBeenCalledTimes(1);
-    f.actions.buy('adaga-sonho', 'ferreiro');
-    expect(f.progress.ouro).toBe(13);
-    expect(f.progress.mochila[1]).toBeNull();
-    f.progress.ouro = 21;
-    f.actions.buy('cota', 'mercador');
-    expect(f.progress.ouro).toBe(21);
+    f.progress.ouro = 11;
+    f.actions.buy('pocao-vida-pequena', 'mercador');
+    expect(f.progress.ouro).toBe(11);
     expect(f.messages.at(-1)).toContain('moedas');
   });
 
@@ -107,67 +109,42 @@ describe('InventoryActions: loja e munição', () => {
 
   it('vende pela metade arredondada para baixo e protege relíquias únicas', () => {
     const f = fixture();
-    f.progress.mochila[0] = 'arco';
+    f.progress.mochila[0] = 'cota';
     f.actions.sell(0, 'mercador');
-    expect(f.progress.ouro).toBe(48);
+    expect(f.progress.ouro).toBe(46);
     expect(f.progress.mochila[0]).toBeNull();
-    f.progress.mochila[1] = 'brasa';
+    f.progress.mochila[1] = 'lamento-floresta';
     f.actions.sell(1, 'mercador');
-    expect(f.progress.ouro).toBe(48);
-    expect(f.progress.mochila[1]).toBe('brasa');
+    expect(f.progress.ouro).toBe(46);
+    expect(f.progress.mochila[1]).toBe('lamento-floresta');
     expect(f.messages.at(-1)).toContain('relíquia');
   });
 
-  it('compra pacotes de munição e respeita limite, ouro e alcance', () => {
+  it('não seleciona munição sem uma arma compatível', () => {
     const f = fixture();
-    f.actions.buyAmmo('ferro');
-    expect(f.progress.municao.ferro).toBe(12);
-    expect(f.progress.ouro).toBe(29);
-    expect(f.save).toHaveBeenCalledTimes(1);
-    f.progress.municao.ferro = 995;
-    f.progress.ouro = 100;
-    f.actions.buyAmmo('ferro');
-    expect(f.progress.municao.ferro).toBe(995);
-    f.progress.municao.ferro = 0;
-    f.progress.ouro = 5;
-    f.actions.buyAmmo('ferro');
-    expect(f.progress.municao.ferro).toBe(0);
-    f.setPosition({ x: 0, y: 0 });
-    f.merchants.ferreiro = { x: 4, y: 0 };
-    f.progress.ouro = 100;
-    f.actions.buyAmmo('ferro');
-    expect(f.progress.municao.ferro).toBe(0);
+    f.progress.municao = { ferro: 2, fogo: 1 };
+    f.actions.cycleAmmo();
+    f.actions.selectAmmo('fogo');
+    expect(f.progress.municaoAtiva).toBeNull();
+    expect(f.save).not.toHaveBeenCalled();
   });
 
-  it('alterna e seleciona apenas munição compatível com a arma', () => {
-    const f = fixture();
-    f.progress.equipamento.arma = 'arco';
-    f.progress.municao = { ferro: 2, fogo: 1 };
-    f.progress.municaoAtiva = 'ferro';
-    f.actions.cycleAmmo();
-    expect(f.progress.municaoAtiva).toBe('fogo');
-    f.actions.selectAmmo('virote');
-    expect(f.progress.municaoAtiva).toBe('fogo');
-    expect(f.save).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('InventoryActions: coleta e relíquias pendentes', () => {
   it('recusa coleta fora de alcance e consome o drop somente quando recolhido', () => {
     const f = fixture();
     const consume = vi.fn();
-    expect(f.actions.pickup('brasa', { x: 3, y: 0 }, consume)).toBe(false);
+    expect(f.actions.pickup('lamento-floresta', { x: 3, y: 0 }, consume)).toBe(false);
     expect(consume).not.toHaveBeenCalled();
-    expect(f.actions.pickup('brasa', { x: 1, y: 0 }, consume)).toBe(true);
-    expect(f.progress.mochila[0]).toBe('brasa');
+    expect(f.actions.pickup('lamento-floresta', { x: 1, y: 0 }, consume)).toBe(true);
+    expect(f.progress.mochila[0]).toBe('lamento-floresta');
     expect(consume).toHaveBeenCalledTimes(1);
     expect(f.sound).toHaveBeenCalledTimes(1);
     expect(f.save).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    ['brasa', 'brasaPendente'],
-    ['espada-fogo-dourado', 'fogoPendente'],
     ['adaga-sonho', 'sonhoPendente']
   ] as const)('limpa pendência ao recolher a relíquia %s', (id, pending) => {
     const f = fixture();
@@ -177,17 +154,25 @@ describe('InventoryActions: coleta e relíquias pendentes', () => {
     expect(f.progress.mochila[0]).toBe(id);
   });
 
-  it('bloqueia coleta durante voo, pausa ou transição', () => {
+  it('recusa drops removidos ou desconhecidos sem consumir nem salvar', () => {
+    const f = fixture();
+    const consume = vi.fn();
+    expect(f.actions.pickup('brasa', { x: 1, y: 0 }, consume)).toBe(false);
+    expect(f.actions.pickup('inexistente', { x: 1, y: 0 }, consume)).toBe(false);
+    expect(consume).not.toHaveBeenCalled();
+    expect(f.save).not.toHaveBeenCalled();
+  });
+
+  it('bloqueia coleta durante voo ou pausa', () => {
     const f = fixture();
     const consume = vi.fn();
     f.setFlying(true);
-    expect(f.actions.pickup('brasa', { x: 1, y: 0 }, consume)).toBe(false);
+    expect(f.actions.pickup('lamento-floresta', { x: 1, y: 0 }, consume)).toBe(false);
     f.setFlying(false);
     f.setPlaying(false);
-    expect(f.actions.pickup('brasa', { x: 1, y: 0 }, consume)).toBe(false);
+    expect(f.actions.pickup('lamento-floresta', { x: 1, y: 0 }, consume)).toBe(false);
     f.setPlaying(true);
     f.setTransitioning(true);
-    expect(f.actions.buyAmmo('ferro')).toBeUndefined();
     expect(consume).not.toHaveBeenCalled();
     expect(f.progress.mochila[0]).toBeNull();
   });

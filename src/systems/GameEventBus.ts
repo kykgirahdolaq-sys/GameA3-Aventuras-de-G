@@ -3,6 +3,10 @@ import type { Shop } from '../config/items';
 
 type GameEvents = {
   'trade:request': { shop: Shop };
+  /** Herói morreu (penalidade já gravada); o retorno à vila segue automático. */
+  'heroi-morreu': { xpPerdido: number; ouroPerdido: number; jaTinhaMarca: boolean };
+  /** O jogador apertou "Voltar à vila" no painel de morte (emitido pelo Front). */
+  'morte-confirmada': undefined;
 };
 
 /** Barramento tipado, criado uma vez para cada instância do jogo. */

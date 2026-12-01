@@ -10,13 +10,13 @@ const paleta = new Set(cores.map(hex => parseInt(hex, 16)));
 const anatomia = /^(cavaleiro(?:-sem-arma)?|rato|lobo|goblin|esqueleto|orc|troll|troll-chefe|ferreiro|guarda)$/;
 const erros = [];
 
-function lerPng(url) {
+function lerPng(url, paletaPropria = false) {
   const bytes = readFileSync(url);
   assert.equal(bytes[25], 3, `PNG não indexado: ${url.pathname}`);
   const png = PNG.sync.read(bytes);
   for (let i = 0; i < png.data.length; i += 4) {
     const [r, g, b, a] = png.data.subarray(i, i + 4);
-    if (a !== 0 && (a !== 255 || !paleta.has(r << 16 | g << 8 | b))) {
+    if (a !== 0 && (a !== 255 || (!paletaPropria && !paleta.has(r << 16 | g << 8 | b)))) {
       erros.push(`Fora da paleta ou alfa parcial em ${url.pathname}, pixel ${i / 4}`);
       break;
     }
@@ -56,9 +56,10 @@ for (const nome of readdirSync(new URL('atlas/', assets)).filter(nome => nome.en
   lerPng(new URL(`atlas/${nome}`, assets));
 }
 lerPng(new URL('tiles/cenarios.png', assets));
+lerPng(new URL('tiles/adriel.png', assets), true);
 for (const regiao of mapas) {
-  lerPng(new URL(`arte/${regiao}.png`, assets));
-  lerPng(new URL(`arte/${regiao}-mini.png`, assets));
+  if (regiao !== 'cidade') lerPng(new URL(`arte/${regiao}.png`, assets));
+  lerPng(new URL(`arte/${regiao}-mini.png`, assets), regiao === 'cidade');
 }
 verificarMapas();
 if (erros.length) throw new Error(erros.join('\n'));

@@ -1,16 +1,19 @@
 {
   "name": "aventuras-de-g",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.9.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "smoke": "node scripts/smoke-jogo.mjs",
-    "build": "tsc --noEmit && node --check server/index.mjs && node --check scripts/launcher.mjs && node --check electron/main.cjs && vite build",
+    "testar": "node scripts/testar-jogo.mjs",
+    "build": "tsc --noEmit && node --check server/index.mjs && node --check scripts/launcher.mjs && node --check scripts/preparar-jogo.mjs && node --check scripts/abrir-launcher.mjs && node --check scripts/launcher-estado.mjs && node --check scripts/instalacao-estado.mjs && node --check scripts/instalar-rapido.mjs && node --check scripts/testar-launcher.mjs && node --check electron/atualizador.mjs && node --check electron/main.cjs && vite build",
     "test": "vitest run",
     "preview": "vite preview --host 0.0.0.0",
     "online": "node server/index.mjs",
     "app": "vite build && electron .",
+    "launcher": "node scripts/abrir-launcher.mjs",
+    "testar:launcher": "node scripts/testar-launcher.mjs",
     "app:instalador": "vite build && electron-builder --win nsis",
     "arte:capturas": "node scripts/arte/capturas.mjs",
     "arte:diff": "node scripts/arte/diff.mjs",
@@ -32,10 +35,16 @@
     "arte:baseline": "node scripts/arte/baseline-verificar.mjs",
     "arte:alarme": "node scripts/arte/alarme-quadros.mjs",
     "checar": "node scripts/checar.mjs",
+    "revisar": "node scripts/revisar.mjs",
+    "entregar": "node scripts/entregar.mjs",
+    "instalar": "node scripts/instalar-rapido.mjs",
+    "area": "node scripts/area.mjs",
+    "juntar": "node scripts/juntar.mjs",
     "andar:visual": "node scripts/andar-visual.mjs",
     "mapa": "node scripts/mapa.mjs",
     "hooks": "git config core.hooksPath .githooks",
-    "prepare": "git config core.hooksPath .githooks || exit 0"
+    "prepare": "git config core.hooksPath .githooks || exit 0",
+    "arte:armas-chefe": "node scripts/arte/armas-chefe.mjs"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.29",
@@ -80,6 +89,9 @@
     "files": [
       "dist/**",
       "electron/**",
+      "scripts/launcher-estado.mjs",
+      "scripts/atualizar-repo.mjs",
+      "scripts/instalacao-estado.mjs",
       "icone.ico",
       "package.json",
       "!**/node_modules/**"

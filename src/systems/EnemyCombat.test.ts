@@ -8,7 +8,7 @@ function makeSprite() {
   return { active: true } as any;
 }
 
-function fixture() {
+function fixture(species: 'rato' | 'troll-chefe' = 'rato') {
   let player: Tile = { x: 3, y: 2 };
   let transitioning = false;
   let present = true;
@@ -17,7 +17,7 @@ function fixture() {
   const calls: Array<[string, ...unknown[]]> = [];
   const warnings: Array<{ tile: Tile; destroy: ReturnType<typeof vi.fn> }> = [];
   const timers: Array<{ delay: number; callback: () => void; removed: boolean }> = [];
-  const monster = new Monster('rato-1', 'rato', makeSprite(), { x: 2, y: 2 });
+  const monster = new Monster('rato-1', species, makeSprite(), { x: 2, y: 2 });
   let tile: Tile = { x: 2, y: 2 };
   const host: EnemyCombatHost = {
     playerTile: () => player,
@@ -32,6 +32,7 @@ function fixture() {
     move: (_monster, direction) => calls.push(['move', direction]),
     turnTowards: (_monster, direction) => calls.push(['turn', direction]),
     pose: (_monster, name, duration) => calls.push(['pose', name, duration]),
+    habilidade: (_monster, origem, alvo) => calls.push(['habilidade', origem, alvo]),
     hurtPlayer: amount => calls.push(['hurt', amount]),
     playCombat: cue => calls.push(['sound', cue]),
     hasMonster: () => present,
@@ -105,6 +106,19 @@ describe('EnemyCombat', () => {
     expect(f.calls).toContainEqual(['pose', 'slash-right', 360]);
     expect(f.calls).toContainEqual(['hurt', f.monster.stats.damage]);
     expect(f.warnings[0].destroy).toHaveBeenCalledOnce();
+  });
+
+  it('Grakkar alterna ataque e habilidade física com aviso suficiente', () => {
+    const f = fixture('troll-chefe');
+    f.combat.update([f.monster], { x: 3, y: 2 }, 0);
+    expect(f.timers[0].delay).toBe(400);
+    f.timers[0].callback();
+    expect(f.calls).not.toContainEqual(['habilidade', { x: 2, y: 2 }, { x: 3, y: 2 }]);
+    f.combat.update([f.monster], { x: 3, y: 2 }, 1200);
+    expect(f.timers[1].delay).toBe(450);
+    f.timers[1].callback();
+    expect(f.calls).toContainEqual(['habilidade', { x: 2, y: 2 }, { x: 3, y: 2 }]);
+    expect(f.calls).toContainEqual(['sound', 'ataque-grakkar']);
   });
 
   it('não acerta após esquiva, morte do inimigo ou transição de mapa', () => {

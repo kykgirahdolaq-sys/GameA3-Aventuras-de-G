@@ -28,6 +28,11 @@ export class SceneDrops {
 
   get size(): number { return this.drops.size; }
 
+  has(id: string): boolean {
+    for (const drop of this.drops) if (drop.id === id) return true;
+    return false;
+  }
+
   clear(): void {
     for (const drop of this.drops) drop.dispose();
     this.drops.clear();
@@ -39,11 +44,7 @@ export class SceneDrops {
     const y = tile.y * tileSize + 17;
     const box = add.rectangle(0, 0, 20, 20, 0x211f21).setStrokeStyle(1, item.cor);
     const symbol = this.host.showItemIcon(add.image(0, -1, 'items', item.icone), item);
-    const relic = item.id === 'adaga-sonho'
-      ? add.sprite(0, -4, 'velak-adaga-drop').play('velak-adaga-brilho')
-      : undefined;
-    const marker = add.container(x, y, relic ? [box, relic, symbol.setPosition(0, -19)] : [box, symbol])
-      .setSize(relic ? 42 : 20, relic ? 48 : 20).setDepth(1450);
+    const marker = add.container(x, y, [box, symbol]).setSize(20, 20).setDepth(1450);
     let pulse: Phaser.Tweens.Tween | undefined;
     if (item.tipo === 'arma') {
       const glow = add.rectangle(0, 0, 22, 22).setStrokeStyle(1, item.cor).setAlpha(0.25);

@@ -3,7 +3,7 @@ import type Phaser from 'phaser';
 // Gancho só de leitura para o smoke (modo dev): anota, a cada quadro, o que o herói mostra. Não muda nada no jogo.
 const hero = 'player';
 
-export interface MaoHeroi { textura: string; quadro: number; camada: 'atras' | 'frente'; x: number }
+export interface MaoHeroi { textura: string; quadro: number; camada: 'atras' | 'frente'; x: number; y: number }
 export interface QuadroHeroi { t: number; dir: string; andando: boolean; textura: string; quadro: number; flipX: boolean; maos: MaoHeroi[] }
 
 interface GridHeroi {
@@ -22,7 +22,10 @@ export function ganchoDoHeroi(scene: Phaser.Scene, player: Phaser.GameObjects.Sp
       const imagem = objeto as Phaser.GameObjects.Image;
       const textura = imagem.texture?.key ?? '';
       if (!textura.startsWith('mao-') || !imagem.visible) continue;
-      maos.push({ textura, quadro: Number(imagem.frame.name), camada: imagem.depth < player.depth ? 'atras' : 'frente', x: Math.round(imagem.x - player.x) });
+      maos.push({
+        textura, quadro: Number(imagem.frame.name), camada: imagem.depth < player.depth ? 'atras' : 'frente',
+        x: imagem.x - Math.floor(player.x), y: imagem.y - Math.floor(player.y)
+      });
     }
     return {
       t: Math.round(scene.time.now), dir: grid.getFacingDirection(hero), andando: grid.isMoving(hero),

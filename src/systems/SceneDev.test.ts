@@ -69,18 +69,17 @@ describe('SceneDev', () => {
   it('devItem põe na mochila e avisa quando ela está cheia', () => {
     const f = fixture();
     expect(f.dev.devItem('inexistente', false)).toBe('');
-    expect(f.dev.devItem('lanca', false)).toBe('Adicionado à mochila.');
-    expect(f.progress.mochila).toContain('lanca');
+    expect(f.dev.devItem('lamento-floresta', false)).toBe('Adicionado à mochila.');
+    expect(f.progress.mochila).toContain('lamento-floresta');
     f.progress.mochila.fill('x');
-    expect(f.dev.devItem('lanca', false)).toBe('A mochila está cheia.');
+    expect(f.dev.devItem('lamento-floresta', false)).toBe('A mochila está cheia.');
   });
 
-  it('devItem equipa a arma de disparo e carrega a munição compatível', () => {
+  it('devItem recusa armas removidas e equipa uma relíquia válida', () => {
     const f = fixture();
-    expect(f.dev.devItem('arco', true)).toBe('Equipado. Munições compatíveis carregadas.');
-    expect(f.progress.equipamento.arma).toBe('arco');
-    expect(Object.values(f.progress.municao).some(n => (n ?? 0) >= 30)).toBe(true);
-    expect(f.playSound).toHaveBeenCalledWith('item');
+    expect(f.dev.devItem('arco', true)).toBe('');
+    expect(f.dev.devItem('chama-abismo', true)).toBe('Equipado.');
+    expect(f.progress.equipamento.arma).toBe('chama-abismo');
   });
 
   it('devAmmo soma até o limite e seleciona a munição compatível', () => {

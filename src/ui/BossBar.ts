@@ -33,6 +33,7 @@ export class BossBar implements BossHud {
   constructor(scene: Phaser.Scene) {
     const frame = pixelFrame(scene, 0, 0, width, height);
     this.name = scene.add.bitmapText(width / 2, 4, 'pixel', '', 13).setOrigin(0.5, 0);
+    scene.tweens.add({ targets: this.name, alpha: 0.7, duration: 900, yoyo: true, repeat: -1 });
     this.info = scene.add.bitmapText(width / 2, 17, 'pixel-8', '', 8).setOrigin(0.5, 0);
     this.life = scene.add.graphics();
     this.layer = scene.add.container(139, 4, [frame, this.name, this.info, this.life]).setVisible(false);
@@ -50,7 +51,7 @@ export class BossBar implements BossHud {
     if (signature === this.signature) return;
     this.signature = signature;
     this.name.setText(status.nome).setTint(cor.titulo);
-    this.info.setText(`${status.titulo} · FASE ${phase}/${phases} · ${life}/${total}`).setTint(cor.titulo);
+    this.info.setText(`FASE ${phase}/${phases} · ${life}/${total}`).setTint(cor.titulo);
     const fill = Math.round(barWidth * Phaser.Math.Clamp(total > 0 ? life / total : 0, 0, 1));
     this.life.clear().fillStyle(0x292552).fillRect(barX, 29, barWidth, 7);
     this.life.fillStyle(cor.barra).fillRect(barX, 29, fill, 5);

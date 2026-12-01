@@ -8,7 +8,7 @@ import { areaUnitaria, distanciaAoChefe, tilesAoRedor, type AreaChefe } from './
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 // Cada fase tem a própria barra de vida: quando ela zera, Velak "morre", a barra enche de novo
 // e a luta passa para a fase seguinte. Só a morte na fase 4 derrota Velak.
-export const velakPhaseLife = [140, 120, 120, 140];
+export const velakPhaseLife = [375, 375, 375, 375];
 const key = ({ x, y }: Tile) => `${x},${y}`;
 
 interface Arena {
@@ -33,6 +33,9 @@ interface Attack {
   destination?: Tile;
   echo?: true;
 }
+
+/** Quanto o dragão pisca em pé antes de o espírito se erguer (a transição inteira dura 1150 ms). */
+const dragonFallMs = 700;
 
 export class VelakFight {
   phase = 1;
@@ -76,14 +79,17 @@ export class VelakFight {
     this.phase++;
     this.arena.boss.vida = this.phaseTotal;
     this.arena.music(this.phase);
-    this.arena.sound('fase-velak');
+    this.arena.sound(this.phase === 2 ? 'morte-dragao-velak' : 'fase-velak');
     this.pending = undefined;
     this.clearAt = 0;
     this.warning.clear();
     this.turn = 0;
     this.transitionStart = now;
     this.transitionUntil = now + (this.phase === 2 ? 1150 : 950);
-    this.arena.boss.sprite.clearTint().play(this.phase === 2 ? 'velak-transformacao' : 'velak-espirito-teleporte');
+    const sprite = this.arena.boss.sprite;
+    sprite.clearTint();
+    if (this.phase === 2) this.dragonFalls(sprite);
+    else sprite.play('velak-espirito-teleporte');
     this.arena.say(this.phase === 2
       ? 'O dragão morreu, mas o espírito de Velak se ergue do corpo com a Adaga do Sonho!'
       : this.phase === 3 ? 'Pesadelo! Os ataques de Velak agora deixam um eco.'
@@ -125,9 +131,9 @@ export class VelakFight {
     const player = arena.playerTile();
     if (this.phase === 1) {
       const wings = this.turn % 3 === 0;
-      this.queue(now, wings ? 1300 : 1150, wings ? tilesAoRedor(arena.bossTile(), arena.area ?? areaUnitaria, 3) : this.diamond(player, 2));
+      this.queue(now, wings ? 650 : 575, wings ? tilesAoRedor(arena.bossTile(), arena.area ?? areaUnitaria, 3) : this.diamond(player, 2));
       arena.say(wings ? 'Asas do Sonho: recue para fora do círculo.' : 'Sopro do Sonho: saia dos tiles marcados.');
-      this.nextAttack = now + 3400;
+      this.nextAttack = now + 2000;
       return;
     }
 
@@ -135,9 +141,22 @@ export class VelakFight {
     if (destination) arena.boss.sprite.play('velak-espirito-teleporte');
     const center = destination ?? arena.bossTile();
     const tiles = this.turn % 2 === 0 ? tilesAoRedor(center, arena.area ?? areaUnitaria, this.phase >= 3 ? 3 : 2) : this.cross(player);
-    this.queue(now, this.phase === 4 ? 920 : this.phase === 3 ? 1050 : 1150, tiles, destination, this.phase >= 3 ? true : undefined);
+    this.queue(now, this.phase === 4 ? 460 : this.phase === 3 ? 525 : 575, tiles, destination, this.phase >= 3 ? true : undefined);
     arena.say(this.turn % 2 === 0 ? 'Adaga do Sonho: saia do corte circular.' : 'Sombras cruzadas: esquive na diagonal.');
-    this.nextAttack = now + (this.phase === 4 ? 2850 : this.phase === 3 ? 3150 : 3200);
+    this.nextAttack = now + Math.max(800, 2000 / (1 + (this.phase - 1) * 0.5));
+  }
+
+  /**
+   * Morte da forma de dragão: ele continua em pé, no tamanho normal de luta, piscando, e só então o espírito se ergue (último quadro
+   * de `velak-transformacao`). Os quadros do dragão deitado não entram: eles eram menores e davam a impressão de o dragão encolher.
+   */
+  private dragonFalls(sprite: Phaser.GameObjects.Sprite): void {
+    const scene = this.arena.scene;
+    sprite.play('velak-corpo-idle');
+    scene.tweens.add({ targets: sprite, alpha: 0.3, duration: 90, yoyo: true, repeat: 3 });
+    scene.time.delayedCall(dragonFallMs, () => {
+      if (sprite.active && this.phase === 2) sprite.play('velak-transformacao');
+    });
   }
 
   defeat(): void {
@@ -182,13 +201,13 @@ export class VelakFight {
     arena.boss.sprite.play(this.phase === 1 ? 'velak-corpo-golpe' : 'velak-espirito-golpe');
     this.paint(attack.tiles, true);
     arena.sound('impacto-velak');
-    this.clearAt = now + 330;
+    this.clearAt = now + 165;
     const current = arena.playerTile();
     if (attack.tiles.some(tile => distance(tile, current) === 0)) {
       arena.damage(arena.boss.stats.damage + (this.phase - 1) * 4);
     }
     if (attack.echo) {
-      this.queue(now, 890, this.diamond(current, 2));
+      this.queue(now, 445, this.diamond(current, 2));
       this.clearAt = 0;
       arena.say('Eco do pesadelo: continue em movimento.');
     }

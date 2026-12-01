@@ -47,6 +47,8 @@ export interface PlayerCombatHost {
   rangedWeapon(): RangedWeapon | undefined;
   selectedAmmo(): AmmoId | null;
   damage(): number;
+  rollDamage?(): { dano: number; critico: boolean };
+  basicDamage?(amount: number): number;
   now(): number;
   playing(): boolean;
   transitioning(): boolean;
@@ -62,7 +64,7 @@ export interface PlayerCombatHost {
   playCombat(cue: CombatCue): void;
   say(message: string): void;
   save(): void;
-  damageMonster(monster: Monster, amount: number, cue?: CombatCue): void;
+  damageMonster(monster: Monster, amount: number, cue?: CombatCue): number | void;
   hitSparks(sprite: Phaser.GameObjects.Sprite, color: number): void;
 }
 
@@ -132,6 +134,24 @@ export class PlayerCombat {
     attack.phase = elapsed >= times[3] ? 3 : elapsed >= times[2] ? 2 : elapsed >= times[1] ? 1 : 0;
   }
 
+  canStartTechnique(): boolean {
+    const now = this.host.now();
+    return this.host.playing() && !this.host.transitioning() && !this.host.flying() && !this.host.uiBlocksCombat() &&
+      now >= this.host.invulnerableUntil() && now >= this.nextAttack && !this.host.heroMoving();
+  }
+
+  startTechnique(aim: Tile, impact: (tile: Tile, ammo?: AmmoId) => void, monster?: Monster, ammo?: AmmoId): void {
+    const from = this.host.playerTile();
+    const facing = distance(from, aim) ? faceTile(from, aim) : this.host.facing();
+    this.startAttackCooldown();
+    this.clearQueuedAttack();
+    this.beginAttack(facing, art => {
+      if (!ammo) return impact(aim);
+      const origin = this.host.hand(this.host.player, art, facing, 8);
+      this.releaseShot(from, aim, origin, 0, ammo, monster, () => impact(aim, ammo));
+    });
+  }
+
   useAbility(index: number): void {
     if (!this.host.playing() || this.host.transitioning() || this.host.uiBlocksCombat()) return;
     const skill = [
@@ -150,7 +170,7 @@ export class PlayerCombat {
       this.host.say('Marque um alvo dentro do alcance.');
       return;
     }
-    if (!weapon && !clearShot(this.host.playerTile(), this.aimTile(target), tile => !this.host.isWalkable(tile))) {
+    if (!weapon && !this.caminhoDoGolpe(target, this.host.playerTile(), this.aimTile(target))) {
       this.host.say('O caminho até o alvo está bloqueado.');
       return;
     }
@@ -169,10 +189,11 @@ export class PlayerCombat {
     this.host.progress.mana -= skill.cost;
     this.host.say(weapon ? `Disparo especial F${index + 1}.` : skill.name);
     this.startAttackCooldown();
-    const damage = Math.floor(this.host.damage() * skill.power);
+    const golpe = this.rollDamage();
+    const damage = Math.floor(golpe.dano * skill.power);
     const targetTile = this.aimTile(target);
-    if (ammo) this.shoot(targetTile, damage, ammo, target);
-    else this.strike(faceTile(this.host.playerTile(), targetTile), damage, range, target);
+    if (ammo) this.shoot(targetTile, damage, ammo, target, golpe.critico);
+    else this.strike(faceTile(this.host.playerTile(), targetTile), damage, range, target, golpe.critico);
   }
 
   private shotProblem(monster: Monster, id: AmmoId): string | null {
@@ -190,17 +211,17 @@ export class PlayerCombat {
     this.currentAttack = { direction, weapon, art: weapon ?? 'espada', start: this.host.now(), phase: 0, impact };
   }
 
-  private shoot(targetTile: Tile, amount: number, id: AmmoId, monster?: Monster): void {
+  private shoot(targetTile: Tile, amount: number, id: AmmoId, monster?: Monster, critico = false): void {
     const start = this.host.playerTile();
     const facing = faceTile(start, targetTile);
     this.beginAttack(facing, art => {
       const origin = this.host.hand(this.host.player, art, facing, 8);
-      this.releaseShot(start, targetTile, origin, amount, id, monster);
+      this.releaseShot(start, targetTile, origin, amount, id, monster, undefined, critico);
     });
   }
 
   private releaseShot(start: Tile, targetTile: Tile, origin: { x: number; y: number }, amount: number,
-    id: AmmoId, monster?: Monster): void {
+    id: AmmoId, monster?: Monster, onLand?: () => void, critico = false): void {
     const ammo = ammunition[id];
     if (!(this.host.progress.municao[id] ?? 0)) return;
     this.host.playCombat(ammo.family === 'flecha' ? 'arco' : ammo.family === 'virote' ? 'besta' : 'arremesso');
@@ -231,14 +252,16 @@ export class PlayerCombat {
       },
       onComplete: () => {
         projectile.destroy();
-        if (this.host.transitioning() || !monster || !this.host.hasMonster(monster)) return;
+        if (this.host.transitioning()) return;
+        if (onLand) return onLand();
+        if (!monster || !this.host.hasMonster(monster)) return;
         if (this.gapTo(monster, targetTile) !== 0) {
           this.host.say('O alvo desviou do projétil.');
           return;
         }
         const impact = id === 'fogo' ? 'impacto-fogo' : id === 'gelo' ? 'impacto-gelo' :
           id === 'veneno' ? 'impacto-veneno' : 'impacto-flecha';
-        this.host.damageMonster(monster, amount + ammo.bonus, impact);
+        this.host.damageMonster(monster, amount + ammo.bonus, critico ? 'impacto-critico' : impact);
         if (!this.host.hasMonster(monster)) return;
         if (id === 'veneno') {
           scene.time.delayedCall(650, () => {
@@ -250,26 +273,25 @@ export class PlayerCombat {
     });
   }
 
-  private slowMonster(monster: Monster): void {
-    const until = this.host.now() + 1800;
+  slowMonster(monster: Monster, duration = 1800): void {
+    const until = this.host.now() + duration;
+    if (monster.slowedUntil > until) return;
     monster.slowedUntil = until;
     this.host.setMonsterSpeed(monster, monster.stats.speed * 0.60);
-    this.host.scene.time.delayedCall(1800, () => {
+    this.host.scene.time.delayedCall(duration, () => {
       if (!this.host.transitioning() && this.host.hasMonster(monster) && monster.slowedUntil === until) {
         this.host.setMonsterSpeed(monster, monster.stats.speed);
       }
     });
   }
 
-  private strike(direction: Direction, amount: number, reach: number, monster?: Monster): void {
+  private strike(direction: Direction, amount: number, reach: number, monster?: Monster, critico = false): void {
     const weapon = this.host.progress.equipamento.arma;
     this.beginAttack(direction, () => {
-      this.host.playCombat(weapon === 'adaga-sonho' ? 'adaga' :
-        weapon === 'lanca' || weapon === 'brasa' || weapon === 'alabarda' ? 'estocada' : 'corte');
       const targetTile = monster && this.host.hasMonster(monster) ? this.aimTile(monster) : undefined;
       const from = this.host.playerTile();
-      const hit = targetTile && distance(from, targetTile) <= reach &&
-        clearShot(from, targetTile, tile => !this.host.isWalkable(tile));
+      const hit = monster && targetTile && distance(from, targetTile) <= reach &&
+        this.caminhoDoGolpe(monster, from, targetTile);
       const tileCenter = hit ? targetTile : this.freeShotTile(undefined, direction, reach) ?? from;
       const angle = slashAngles[direction] ?? 0;
       const slash = this.host.scene.add.sprite(tileCenter.x * tileSize + 16, tileCenter.y * tileSize + 4, 'efeito-golpe')
@@ -280,7 +302,12 @@ export class PlayerCombat {
         slash.setTint(0xb7a2ff);
         this.host.hitSparks(slash, 0xd8c7ff);
       }
-      if (hit && monster) this.host.damageMonster(monster, amount);
+      if (hit && monster) {
+        const cue = critico ? 'impacto-critico' :
+          monster.species === 'esqueleto' || monster.species === 'boneco-treino' ? 'ataque-jogador-normal' : 'ataque-jogador-acerto';
+        const dano = this.host.damageMonster(monster, amount, cue);
+        if (dano === 0) this.host.playCombat('ataque-jogador-normal');
+      } else this.host.playCombat('ataque-jogador-normal');
     });
   }
 
@@ -292,7 +319,8 @@ export class PlayerCombat {
     const targetTile = monster ? this.aimTile(monster) : undefined;
     if (!weapon) {
       this.startAttackCooldown();
-      this.strike(targetTile ? faceTile(from, targetTile) : facing, this.host.damage(), 1, monster);
+      const golpe = this.basicDamage();
+      this.strike(targetTile ? faceTile(from, targetTile) : facing, golpe.dano, 1, monster, golpe.critico);
       return;
     }
 
@@ -307,7 +335,17 @@ export class PlayerCombat {
       return;
     }
     this.startAttackCooldown();
-    this.shoot(destination, this.host.damage(), ammo, monster);
+    const golpe = this.basicDamage();
+    this.shoot(destination, golpe.dano, ammo, monster, golpe.critico);
+  }
+
+  private rollDamage(): { dano: number; critico: boolean } {
+    return this.host.rollDamage?.() ?? { dano: this.host.damage(), critico: false };
+  }
+
+  private basicDamage(): { dano: number; critico: boolean } {
+    const golpe = this.rollDamage();
+    return { ...golpe, dano: Math.ceil((this.host.basicDamage?.(golpe.dano) ?? golpe.dano) * 1.1) };
   }
 
   private freeShotTile(aim: Tile | undefined, facing: Direction, range: number): Tile | undefined {
@@ -334,7 +372,8 @@ export class PlayerCombat {
       if (!this.host.hasMonster(monster)) return false;
       const tile = this.aimTile(monster);
       return distance(from, tile) <= (range ?? 1) &&
-        clearShot(from, tile, cell => !this.host.isWalkable(cell));
+        (range === undefined ? this.caminhoDoGolpe(monster, from, tile)
+          : clearShot(from, tile, cell => !this.host.isWalkable(cell)));
     };
     if (input.clicked) return reachable(input.clicked) ? input.clicked : undefined;
     const directionMatches = (monster: Monster) => !input.aim ||
@@ -349,6 +388,12 @@ export class PlayerCombat {
         };
         return score(a) - score(b);
       })[0];
+  }
+
+  private caminhoDoGolpe(monster: Monster, origem: Tile, alvo: Tile): boolean {
+    // Na borda do Pico, um golpe de perto alcança o dragão sobre o abismo.
+    if (monster.voandoForaDaArena && distance(origem, alvo) === 1) return true;
+    return clearShot(origem, alvo, tile => !this.host.isWalkable(tile));
   }
 
   private areaDe(monster: Monster): AreaChefe { return this.host.areaOf?.(monster) ?? areaUnitaria; }

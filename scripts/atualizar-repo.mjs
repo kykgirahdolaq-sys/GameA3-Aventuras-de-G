@@ -5,24 +5,27 @@ import { spawnSync } from 'node:child_process';
 export const MSG_SUJO = 'Há trabalho não salvo na pasta do jogo, atualização adiada.';
 export const MSG_ATUAL = 'Já está na versão mais recente';
 export const MSG_OFFLINE = 'Sem internet, abrindo versão atual';
+export const MSG_LENTO = 'A internet demorou demais para responder, abrindo versão atual';
 
 function git(root, args, timeout = 15000) {
   const r = spawnSync('git', args, {
     cwd: root, encoding: 'utf8', timeout, windowsHide: true,
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0' }
   });
-  return { ok: !r.error && r.status === 0, status: r.status, out: (r.stdout ?? '').trim() };
+  return { ok: !r.error && r.status === 0, demorou: r.error?.code === 'ETIMEDOUT', status: r.status, out: (r.stdout ?? '').trim() };
 }
 
 /**
- * @returns {{estado: 'atualizado'|'atual'|'offline'|'sujo'|'adiado'|'semgit', mensagem: string, hash?: string}}
+ * @returns {{estado: 'atualizado'|'atual'|'offline'|'lento'|'sujo'|'adiado'|'semgit', mensagem: string, hash?: string}}
+ * Opção aoFase(fase): chamada com 'atualizando' antes do merge (o launcher gráfico mostra a mensagem).
  * Nunca lança: qualquer falha vira "abrir a versão atual".
  */
-export function atualizarRepo(root, { timeoutFetch = 8000 } = {}) {
+export function atualizarRepo(root, { timeoutFetch = 60000, aoFase = () => {} } = {}) {
   const dentro = git(root, ['rev-parse', '--is-inside-work-tree'], 5000);
   if (!dentro.ok) return { estado: 'semgit', mensagem: 'Git indisponível, abrindo versão atual' };
 
   const fetch = git(root, ['fetch', '--quiet', 'origin', 'main'], timeoutFetch);
+  if (fetch.demorou) return { estado: 'lento', mensagem: `${MSG_LENTO}.` };
   if (!fetch.ok) return { estado: 'offline', mensagem: `${MSG_OFFLINE}.` };
 
   const head = git(root, ['rev-parse', 'HEAD']).out;
@@ -38,6 +41,7 @@ export function atualizarRepo(root, { timeoutFetch = 8000 } = {}) {
   if (git(root, ['status', '--porcelain', '--untracked-files=no']).out) {
     return { estado: 'sujo', mensagem: MSG_SUJO };
   }
+  aoFase('atualizando');
   const merge = git(root, ['merge', '--ff-only', '--quiet', remoto], 60000);
   if (!merge.ok) return { estado: 'sujo', mensagem: MSG_SUJO };
   const novo = git(root, ['rev-parse', '--short=7', 'HEAD']).out;

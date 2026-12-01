@@ -1,12 +1,10 @@
 # Plano de desenvolvimento – Aventuras de G
 
-> **Para o Codex:** este é o plano mestre do jogo. Leia junto com o `AGENTS.md` antes de cada tarefa.
+> Este é o plano mestre do jogo.
 > O passo a passo detalhado do que falta (mecânicas, conteúdo e polimento) está em
 > [`MECANICAS-FALTANTES.md`](MECANICAS-FALTANTES.md). Trabalhe **uma etapa por vez**, na ordem dos marcos.
 >
-> Documento montado em 25/11/2026 a partir do repositório (versão 0.9.0, commit `08a3d60`) e do
-> histórico de todos os chats do projeto, que serão apagados. Tudo o que importava neles está aqui
-> ou em `docs/prompts/`.
+> Documento montado em 25/11/2026 a partir do repositório (versão 0.9.0).
 
 ---
 
@@ -46,7 +44,6 @@
   - ~~o troll como mini-chefe~~ (virou o chefe da arena 1 no Marco A);
   - um catálogo maior de espadas, escudos, lanças e arcos, com raridades;
   - uma barra de chefe ornamentada, em camadas;
-  - multiplayer de verdade, com Colyseus. Hoje o servidor só sincroniza a presença e a posição.
 - **Proibido:** usar assets, nomes ou mapas do Tibia (são da CipSoft). Pode haver mecânicas parecidas,
   mas nada de gráficos ou mapas deles.
 
@@ -67,13 +64,12 @@
 | Áudio | Trilha por região, música do Velak por fase e efeitos WAV de combate (gerados com jsfxr e ZzFX). |
 | Visual | Atualização gráfica das fases Arte 0–7 concluída: paleta, atlas, luz, partículas, HUD 9-slice, opções de qualidade, F10 com Tweakpane, FPS e regressão visual. |
 | Dev | Modo dev: invulnerável, F8 (teleporte, chefes, catálogo de itens) e F9 (voo). |
-| Online | `npm run online` (Colyseus) sincroniza só a presença e a posição. Combate, inventário e progresso são locais. |
+| Online | Existe hoje no código só como protótipo: `npm run online` (Colyseus) sincroniza só a presença e a posição. Combate, inventário e progresso são locais. **Decisão do usuário:** o online NÃO fará parte do jogo final (só single player). Se voltar, a etapa é refeita do zero. |
 | Ferramentas | `arte:check/paleta/atlas/capturas/diff/mapas/efeitos/fps`, mais `Instalar-Rapido.cmd` (atualização rápida) e o instalador NSIS. |
 
 ## 3. Como trabalhar (regras do fluxo)
 
-1. **O Codex desenvolve** (código, mapas, assets, testes, commit e push). **O Claude** só instala a
-   versão publicada (`Instalar-Rapido.cmd /auto`) e escreve prompts. Veja `AGENTS.md` e `CLAUDE.md`.
+1. **Fluxo:** código, mapas, assets, testes, commit e push seguem a definição de pronto abaixo. A versão publicada é instalada com `Instalar-Rapido.cmd /auto`.
 2. **Uma tarefa por vez.** Prompts grandes geram mais erros. Cada etapa de `MECANICAS-FALTANTES.md`
    vira uma tarefa, um commit e um push.
 3. **Definição de pronto** de toda etapa:
@@ -87,8 +83,7 @@
 4. **Números de balanceamento** ficam em `src/config/` (nunca espalhados no `GameScene.ts`).
 5. **O `GameScene.ts` já tem cerca de 1.450 linhas.** Toda mecânica nova vai para `src/systems/` ou
    `src/entities/`. O `GameScene` só conecta as peças.
-6. **Arte que o Codex não conseguir fazer bem** não vira placeholder feio. O Codex mantém o asset atual,
-   escreve o prompt do Nano Banana em `docs/arte/` e deixa o código pronto para receber o PNG.
+6. **Arte que não ficar boa** não vira placeholder feio: mantém-se o asset atual e o código fica pronto para receber o PNG.
 7. **Licenças:** registre a origem e os créditos de todo asset ou código de terceiros em
    `public/assets/characters/CREDITS.txt`. É obrigatório para os sprites LPC.
 
@@ -99,15 +94,21 @@ A ordem importa: cada marco se apoia no anterior. O detalhe de cada item está e
 pode correr em paralelo quando não tocar nos mesmos arquivos.
 
 ### Marco A: Arenas (prioridade; vem antes do Marco 2)
+
+- 27/11/2026 · Ambiente de desenvolvimento na nuvem configurado e validado com build, 203 testes, teste de jogabilidade e dois clientes na mesma sala online.
+- 27/11/2026 · Teste de estilo da Praça dos Portais implementado. A comparação visual está em `docs/arte/antes-depois/praca-portais/`. O herói percorreu a escada e as aproximações dos três portais no teste em navegador. O checar completo passou com 203/203 testes, build, baseline e smoke. A expansão para a vila depende da avaliação do jogador.
 - A.0 Visão, plano e molde (feito). A.1 Vila de Adriel e praça dos 12 portais, sem troca pelas bordas.
   A.2 Molde de arena (dados em `src/config/arenas.ts`). A.3 Molde de chefe (barra, entrada/saída, 1–4 fases,
   escala enorme). A.4 As 3 arenas e o Troll-chefe. A.5 Save, atalhos F8 e testes.
 - Plano técnico: `docs/planos/marco-a-arenas.md`. Arenas 4 a 12: `docs/planos/molde-arena-chefe.md`.
 
+- 27/11/2026 · Praça dos Portais, opção A aprovada. Três clareiras separadas usam os JPGs originais e vórtices animados. O teste no navegador percorreu a escada e os três acessos e confirmou seis bloqueios. Comparações por chefe e capturas dos estados em `docs/arte/antes-depois/praca-portais/`.
+
+- Boneco de treino imortal próximo à entrada de Adriel (17, 28), disponível para marcar e testar habilidades.
+
 ### Marco 1: Polimento do que já existe (prompts prontos)
 - 1.1 Movimento fluido de todos os personagens (`WalkAnimator`, câmera, interpolação online).
 - 1.2 Gráfico e animações de ataque das armas (arma em mão 1:1, camadas por direção, escudo único).
-- Os dois prompts completos estão em `docs/prompts/movimento-fluido-e-armas.md`. Rode-os nessa ordem.
 
 ### Marco 2: Núcleo de RPG (o que falta para o jogo "ter loop")
 - Consumíveis (poções de vida e mana) e barra de atalhos.
@@ -128,17 +129,15 @@ pode correr em paralelo quando não tocar nos mesmos arquivos.
 - Pós-jogo: revisar quando houver 12 arenas (o fim deixa de ser o Velak).
 
 ### Marco 4: Interface e qualidade de vida
-- Barra de chefe em camadas (arte do Nano Banana; **muda:** a barra genérica já nasce na A.3), tooltips
+- Barra de chefe em camadas (arte própria; **muda:** a barra genérica já nasce na A.3), tooltips
   comparativos e opções de controle.
 - Tutorial inicial curto, diário de missões e indicadores no minimapa (**muda:** o minimapa da arena mostra
   passagem e sala do chefe).
 - Vários slots de save e exportar ou importar o save.
 
-### Marco 5: Online de verdade (só depois que o single player estiver redondo)
-- Servidor autoritativo com Colyseus para monstros, dano e drops.
-- Grupo (party), chat e troca de itens. Persistência no servidor.
-
 ### Marco 6: Lançamento
+
+- 27/11/2026 · Instalador unificado para Windows. O ZIP inclui a revisão do jogo e prepara a cópia usada pelo launcher para receber atualizações publicadas na main.
 - Balanceamento completo, testes automatizados do loop principal e build do instalador.
 - Tela de créditos completa e página do jogo.
 
@@ -156,25 +155,14 @@ Consulte antes de implementar:
 | Exemplos de RPG/MMO para estudar (sem copiar arte) | https://github.com/RSamaium/RPG-JS · https://github.com/damian-pastorini/reldens (Phaser + Colyseus: combate, inventário e servidor) · https://github.com/Kaetram/Kaetram-Open (MPL-2.0: código copiado continua aberto) |
 | Sprites e animação | https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator · https://github.com/bluecarrot16/lpctools · https://github.com/aseprite/aseprite · https://github.com/LibreSprite/LibreSprite · https://github.com/Orama-Interactive/Pixelorama · https://github.com/piskelapp/piskel · https://github.com/phaserjs/examples |
 | Áudio | https://github.com/chr15m/jsfxr · https://github.com/KilledByAPixel/ZzFX · https://github.com/keithclark/ZzFXM · https://github.com/Tonejs/Tone.js · https://github.com/Tonejs/Midi · https://github.com/scribbletune/scribbletune · https://github.com/FluidSynth/fluidsynth · https://github.com/rochars/wavefile · https://github.com/eugeneware/ffmpeg-static |
-| Online | https://github.com/colyseus/colyseus |
 
 Cuidados levantados nos chats:
 - O **audiocraft/MusicGen** não pode ser usado em projeto comercial. O stable-audio-tools e o
   audiocraft exigem Python e placa de vídeo.
 - O **html5-tibia-engine** não tem licença e o **opentibiabr/canary** é GPL. Sirvam só para estudar a lógica.
-- O **Pixel Agents** não serve para o jogo (é um escritório de agentes de IA).
 
-## 6. Prompts e documentos guardados
+## 6. Documentos guardados
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `docs/prompts/movimento-fluido-e-armas.md` | Os dois prompts pesados do Marco 1, ainda não executados. |
-| `docs/prompts/nano-banana-assets.md` | Prompts de sprites por entidade e o prompt mestre do modo agente: personagens, monstros, 7 dragões, itens, interface e barra de chefe. |
-| `docs/arte/velak-prompts.md` | 26 prompts de arte do Velak, do espírito e da Adaga do Sonho. |
-| `docs/arte/atualizacao-grafica-prompts.md` | Arte de substituição que ainda precisa de desenho: tilesets por região, folhas de 56 quadros e chefes. |
 | `docs/arte/biblia-visual.md`, `diagnostico-grafico.md`, `validacao-grafica.md`, `ferramentas.md` | Regras e resultados da atualização gráfica. |
-| `PROMPT-CODEX.md` | Prompt antigo do launcher. A instalação atual usa `Instalar-Rapido.cmd`. |
-
-**Dica do Nano Banana:** gere primeiro a ficha ou o personagem-âncora e anexe-o (com `paleta.png`) em
-todos os pedidos seguintes. Fundo magenta `#FF00FF`. Reduza com *nearest neighbor* para 64 px
-(personagens), 96 px (troll), 128–192 px (dragões) e 32 px (ícones).

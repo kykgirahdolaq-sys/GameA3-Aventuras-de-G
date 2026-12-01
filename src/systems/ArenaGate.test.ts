@@ -9,7 +9,7 @@ describe('ArenaGate', () => {
   it('a Cripta abre sempre; o Pico e o Covil trancam com mensagem do chefe anterior', () => {
     expect(gate().pode({ destination: 'ruinas' }).ok).toBe(true);
     expect(gate().pode({ destination: 'cume' })).toEqual({ ok: false, mensagem: 'Derrote GRAKKAR para abrir Pico das Cinzas.' });
-    expect(gate(['cripta']).pode({ destination: 'sonho' }).mensagem).toBe('Derrote VARKHAZ para abrir Covil do Sonho.');
+    expect(gate(['cripta']).pode({ destination: 'sonho' }).mensagem).toBe('Derrote VARKHAZ para abrir Templo dos Sonhos.');
   });
 
   it('abre quando o chefe anterior caiu', () => {

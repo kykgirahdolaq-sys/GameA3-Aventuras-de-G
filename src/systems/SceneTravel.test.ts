@@ -62,6 +62,17 @@ describe('SceneTravel', () => {
     expect(f.restart).toHaveBeenCalledWith(expect.objectContaining({ messages: [maps.ruinas], dev: true }));
   });
 
+  it('sinaliza o letreiro toda vez que o herói volta de uma arena à Vila', () => {
+    for (const mapa of ['ruinas', 'cume', 'sonho'] as const) {
+      const f = fixture();
+      f.progress.mapa = mapa;
+      f.travel.travel('cidade');
+      expect(f.restart).toHaveBeenCalledWith(expect.objectContaining({
+        retornoPortal: true, messages: [maps.cidade]
+      }));
+    }
+  });
+
   it('ignora nova troca enquanto uma está em andamento', () => {
     const f = fixture();
     f.travel.changeScene(undefined, []);

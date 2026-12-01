@@ -1,0 +1,25 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: #120c0b url("arte/menu.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  font-family: "Courier New", monospace;
+  color: #f3e5c3;
+  user-select: none;
+}
+main { position: relative; width: 100%; height: 100%; background: rgba(18, 12, 11, 0.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
+h1 { font-size: 64px; letter-spacing: 4px; color: #ffe28a; text-shadow: 4px 4px 0 #251b18; }
+#versao { position: absolute; right: 18px; bottom: 14px; padding: 2px 8px; font-size: 18px; color: #d5dccd; background: #120c0b; }
+#mensagem { min-height: 28px; font-size: 22px; color: #e9c78a; text-align: center; padding: 0 40px; }
+body[data-fase="offline"] #mensagem, body[data-fase="aviso"] #mensagem { color: #e8a070; }
+.botoes { display: flex; gap: 24px; }
+button {
+  font: bold 24px "Courier New", monospace; letter-spacing: 2px;
+  min-width: 220px; padding: 16px 24px; cursor: pointer;
+  color: #f3e5c3; background: #251b18; border: 4px solid #806244; border-radius: 0;
+  image-rendering: pixelated; box-shadow: 4px 4px 0 #120c0b;
+}
+button:hover:not(:disabled) { border-color: #d9ad66; }
+button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #120c0b; }
+button.destaque { background: #806244; color: #fff3cf; border-color: #d9ad66; }
+button:disabled { opacity: 0.45; cursor: default; }

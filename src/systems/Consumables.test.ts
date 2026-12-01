@@ -104,16 +104,16 @@ describe('Consumables: poções', () => {
     expect(t.c.usar('pocao-mana')).toBe('inutil');
   });
 
-  it('atalhos: só consumíveis, 5 posições, item único por atalho', () => {
+  it('atalhos: só consumíveis, 3 posições, item único por atalho', () => {
     const t = montar();
     expect(t.c.atribuirAtalho(0, 'espada')).toBe(false);
-    expect(t.c.atribuirAtalho(5, 'antidoto')).toBe(false);
+    expect(t.c.atribuirAtalho(3, 'antidoto')).toBe(false);
     expect(t.c.atribuirAtalho(0, 'antidoto')).toBe(true);
-    expect(t.c.atribuirAtalho(3, 'antidoto')).toBe(true);
+    expect(t.c.atribuirAtalho(2, 'antidoto')).toBe(true);
     expect(t.c.atalho(0)).toBeNull();
-    expect(t.c.atalho(3)).toBe('antidoto');
-    expect(t.c.atribuirAtalho(3, null)).toBe(true);
-    expect(t.c.usarAtalho(3)).toBe('invalido');
+    expect(t.c.atalho(2)).toBe('antidoto');
+    expect(t.c.atribuirAtalho(2, null)).toBe(true);
+    expect(t.c.usarAtalho(2)).toBe('invalido');
     expect(t.c.usarAtalho(9)).toBe('invalido');
   });
 
@@ -166,10 +166,10 @@ describe('Consumables: veneno e antídoto', () => {
 });
 
 describe('Consumables: loja, drop e save', () => {
-  it('Alda vende os 4 consumíveis; Bram nenhum', () => {
+  it('Alda vende só as três poções; Bram só melhora armas', () => {
     const alda = stock('mercador').filter(i => i.tipo === 'consumivel').map(i => i.id).sort();
-    expect(alda).toEqual(['antidoto', 'pocao-mana', 'pocao-vida-grande', 'pocao-vida-pequena']);
-    expect(stock('ferreiro').some(i => i.tipo === 'consumivel')).toBe(false);
+    expect(alda).toEqual(['pocao-mana', 'pocao-vida-grande', 'pocao-vida-pequena']);
+    expect(stock('ferreiro')).toEqual([]);
   });
 
   it('sorteio de drop respeita os pesos', () => {
@@ -177,17 +177,17 @@ describe('Consumables: loja, drop e save', () => {
     expect(sortearConsumivel(0.999)).toBe('pocao-vida-grande');
   });
 
-  it('save ida e volta guarda pilhas e os 5 atalhos', () => {
+  it('save ida e volta guarda pilhas e os 3 atalhos', () => {
     const t = montar();
     guardarNaMochila(t.progress, 'pocao-vida-pequena', 7);
     guardarNaMochila(t.progress, 'antidoto', 25);
     t.c.atribuirAtalho(0, 'pocao-vida-pequena');
-    t.c.atribuirAtalho(4, 'antidoto');
+    t.c.atribuirAtalho(2, 'antidoto');
     expect(storeProgress(t.progress)).toBe(true);
     const lido = loadProgress()!;
     expect(lido.mochila).toEqual(t.progress.mochila);
     expect(lido.quantidades).toEqual(t.progress.quantidades);
-    expect(lido.atalhos).toEqual(['pocao-vida-pequena', null, null, null, 'antidoto']);
+    expect(lido.atalhos).toEqual(['pocao-vida-pequena', null, 'antidoto']);
   });
 
   it('save antigo sem pilhas/atalhos carrega com padrões; lixo é descartado', () => {
@@ -195,12 +195,12 @@ describe('Consumables: loja, drop e save', () => {
     delete base.quantidades; delete base.atalhos;
     storage.set(saveKey, JSON.stringify(base));
     const velho = loadProgress()!;
-    expect(velho.atalhos).toEqual([null, null, null, null, null]);
+    expect(velho.atalhos).toEqual([null, null, null]);
     base.mochila[0] = 'antidoto'; base.mochila[1] = 'espada';
-    base.quantidades = [999, 999]; base.atalhos = ['espada', 'x', 'antidoto'];
+    base.quantidades = [999, 999]; base.atalhos = ['espada', 'x', 'antidoto', null, 'pocao-mana'];
     storage.set(saveKey, JSON.stringify(base));
     const lido = loadProgress()!;
     expect(lido.quantidades.slice(0, 2)).toEqual([1, 1]);
-    expect(lido.atalhos).toEqual([null, null, 'antidoto', null, null]);
+    expect(lido.atalhos).toEqual([null, null, 'antidoto']);
   });
 });

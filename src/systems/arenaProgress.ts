@@ -3,7 +3,7 @@ import type { MapId } from '../config/world';
 import type { Progress } from './progress';
 
 /** Versão da praça: se o save tiver outra, a posição na vila é descartada (a praça mudou de lugar). */
-export const layoutVilaAtual = 2;
+export const layoutVilaAtual = 8;
 
 type ComArenas = Pick<Progress, 'arenasVencidas' | 'dragaoDerrotado' | 'velakDerrotado'>;
 
@@ -49,18 +49,18 @@ export function migrarArenas(
 
 export interface ItemPraca { ordem: number; estado: 'vencida' | 'aberta' | 'trancada' | 'embreve'; rotulo: string }
 
-/** Estado dos 12 portais da praça (alimenta o PortalPlaza e o mapa M). */
-export function itensDaPraca(progress: Pick<Progress, 'arenasVencidas'>): ItemPraca[] {
+/** Estado das arenas e dos espaços reservados no mapa M. */
+export function itensDaPraca(progress: Pick<Progress, 'arenasVencidas'>, devMode = false): ItemPraca[] {
   return portaisDaPraca.map(({ ordem, arena, rotulo }) => ({
     ordem, rotulo,
     estado: !arena ? 'embreve'
       : progress.arenasVencidas.includes(arena) ? 'vencida'
-      : arenaDesbloqueada(progress, arena) ? 'aberta' : 'trancada'
+      : (devMode || arenaDesbloqueada(progress, arena)) ? 'aberta' : 'trancada'
   }));
 }
 
 const pendentes = [
-  ['brasaPendente', 'brasa'], ['fogoPendente', 'espada-fogo-dourado'], ['sonhoPendente', 'adaga-sonho']
+  ['sonhoPendente', 'adaga-sonho']
 ] as const;
 
 /**
@@ -68,13 +68,18 @@ const pendentes = [
  * Devolve os ids que não couberam (o campo continua true; o host os solta na vila).
  */
 export function resgatarPendentes(
-  progress: Pick<Progress, 'mochila' | 'brasaPendente' | 'fogoPendente' | 'sonhoPendente'>
+  progress: Pick<Progress, 'mochila' | 'brasaPendente' | 'fogoPendente' | 'sonhoPendente' | 'armasBossPendentes' | 'equipamento'>
 ): string[] {
   const restantes: string[] = [];
+  progress.brasaPendente = false;
+  progress.fogoPendente = false;
   for (const [campo, id] of pendentes) {
     if (!progress[campo]) continue;
     const livre = progress.mochila.indexOf(null);
     if (livre >= 0) { progress.mochila[livre] = id; progress[campo] = false; } else restantes.push(id);
+  }
+  for (const id of progress.armasBossPendentes ?? []) {
+    if (!progress.mochila.includes(id) && progress.equipamento.arma !== id && !restantes.includes(id)) restantes.push(id);
   }
   return restantes;
 }

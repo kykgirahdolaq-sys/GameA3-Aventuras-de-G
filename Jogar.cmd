@@ -7,8 +7,12 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-rem A atualizacao (git fetch + fast-forward seguro) e feita pelo launcher.
-node "%~dp0scripts\launcher.mjs"
+rem Jogar.cmd abre o launcher grafico (atualiza e joga). Jogar.cmd /antigo abre o caminho antigo (navegador).
+if /i "%~1"=="/antigo" (
+    node "%~dp0scripts\launcher.mjs"
+) else (
+    node "%~dp0scripts\abrir-launcher.mjs"
+)
 if errorlevel 1 (
     pause
     exit /b 1

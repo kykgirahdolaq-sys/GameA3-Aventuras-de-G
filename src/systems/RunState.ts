@@ -8,6 +8,7 @@ export interface RunOptions {
   messages?: string[];
   muted?: boolean;
   dev?: boolean;
+  retornoPortal?: boolean;
 }
 
 /**

@@ -9,11 +9,16 @@ const raiz = new URL('../../', import.meta.url);
 const pastas = ['docs/arte/antes-depois/antes', 'docs/arte/antes-depois/armas-antes'];
 const log = new URL('docs/arte/baseline-log.md', raiz);
 
-export async function hashBaseline() {
+export async function hashBaseline(crlf = false) {
   const h = createHash('sha256');
   for (const p of pastas) {
     for (const nome of (await readdir(new URL(`${p}/`, raiz))).sort()) {
-      h.update(`${p}/${nome}\0`).update(await readFile(new URL(`${p}/${nome}`, raiz))).update('\0');
+      const arquivo = await readFile(new URL(`${p}/${nome}`, raiz));
+      // O Git pode entregar os JSON com LF no Linux ou CRLF no Windows.
+      const conteudo = nome.endsWith('.json')
+        ? arquivo.toString('utf8').replace(/\r?\n/g, crlf ? '\r\n' : '\n')
+        : arquivo;
+      h.update(`${p}/${nome}\0`).update(conteudo).update('\0');
     }
   }
   return h.digest('hex').slice(0, 16);
@@ -25,7 +30,7 @@ export async function verificar() {
   const atual = await hashBaseline();
   const ultima = (await linhas()).at(-1);
   const registrado = ultima?.split('|')[3]?.trim();
-  if (registrado === atual) return null;
+  if (registrado === atual || registrado === await hashBaseline(true)) return null;
   return `baseline do arte:diff mudou (hash ${atual}) sem linha nova em docs/arte/baseline-log.md ` +
     `(último registrado: ${registrado ?? 'nenhum'}). Se a mudança foi conferida nos quadros/capturas: ` +
     'npm run arte:diff -- --aceitar "motivo"; senão, desfaça (git checkout -- docs/arte/antes-depois/antes docs/arte/antes-depois/armas-antes).';

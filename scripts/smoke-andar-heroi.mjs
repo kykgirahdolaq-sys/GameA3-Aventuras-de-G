@@ -1,72 +1,85 @@
-// Teste do andar do herói (etapa 1.1), chamado pelo smoke-jogo.mjs. Anda nas 4 direções no modo dev e confere,
-// quadro a quadro, o que o herói mostra. Reprova se:
-//  - aparecer quadro de outra direção (linha da folha diferente da direção do passo);
-//  - a textura do herói trocar no meio do passo, ou o flipX mudar;
-//  - a espada (mão da arma) trocar de camada (atrás/frente) entre quadros do mesmo passo, ou mostrar pose de outra direção.
-// Não mexe no jogo: só lê pelo gancho `__devJogo.heroi` (src/systems/devHeroi.ts).
-
+// Percorre as oito direções com o teclado e compara corpo, mão e lâmina no jogo.
 import { readFileSync } from 'node:fs';
 import { conferirAndar } from './andar-visual.mjs';
 
-const LINHA = { down: 0, left: 1, right: 2, up: 3 };
-const NOME = { down: 'baixo', left: 'esquerda', right: 'direita', up: 'cima' };
-const QUADROS_POR_LINHA = 6; // folha do cavaleiro-sem-arma: 6 quadros por direção
-const MAO_POR_LINHA = 10; // a folha da mão tem 10 colunas por direção (linha * 10 + quadro)
-const TEXTURA_HEROI = 'cavaleiro-sem-arma';
-
-// A mão da espada não pode pular de lado no ciclo de andar (6 quadros): para cima, no máximo 3 px de variação em x.
-function conferirPulosDaMao(erros) {
-  const ficha = JSON.parse(readFileSync(new URL('../src/config/armas-visuais.json', import.meta.url), 'utf8'));
-  for (const [id, arma] of Object.entries(ficha.armas)) {
-    for (const [d, dir] of Object.keys(LINHA).entries()) {
-      if (dir !== 'up') continue; // só cima: o defeito visto; em baixo a mão acompanha o balanço do corpo
-      const xs = arma.poses[d].slice(0, QUADROS_POR_LINHA).map(p => p.x);
-      if (Math.max(...xs) - Math.min(...xs) > 3) erros.push(`andar ${NOME[dir]}: a mão de ${id} pula de lado no passo (x ${xs.join(',')})`);
-    }
-  }
-}
+const { maos, punhos } = JSON.parse(readFileSync(new URL('../src/config/gareth-mao.json', import.meta.url), 'utf8'));
+const direcoes = [
+  ['sul', 'ArrowDown'], ['sudoeste', 'ArrowDown', 'ArrowLeft'],
+  ['oeste', 'ArrowLeft'], ['noroeste', 'ArrowUp', 'ArrowLeft'],
+  ['norte', 'ArrowUp'], ['nordeste', 'ArrowUp', 'ArrowRight'],
+  ['leste', 'ArrowRight'], ['sudeste', 'ArrowDown', 'ArrowRight']
+];
+const quadrosPorDirecao = 9;
 
 export async function testarAndarHeroi(page, erros) {
-  conferirPulosDaMao(erros);
-  conferirAndar(erros); // pixels das folhas: espada, capa, topo e tronco entre quadros vizinhos
-  await page.evaluate(() => window.__devJogo.heroi.gravar(true));
-  for (const dir of Object.keys(LINHA)) {
-    let andou = 0;
-    for (let i = 0; i < 3; i++) {
-      const comecou = await page.evaluate(d => window.__devJogo.heroi.mover(d), dir);
-      if (!comecou) break;
-      andou++;
-      await page.waitForFunction(() => !window.__devJogo.heroi.estado().andando, undefined, { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => {
+    const jogo = window.__phaserGame.scene.getScene('Game');
+    const indice = jogo.progress.mochila.indexOf('espada');
+    if (indice >= 0) jogo.equip(indice, 'arma');
+  });
+  conferirAndar(erros); // Preserva a verificação do atlas e das folhas legadas.
+  for (const [linha, [nome, ...teclas]] of direcoes.entries()) {
+    await page.evaluate(() => {
+      window.__devVila.teleportar(28, 10);
+      window.__devJogo.heroi.gravar(true);
+    });
+    try {
+      for (const tecla of teclas) await page.keyboard.down(tecla);
+      await page.waitForFunction(linha => new Set(window.__devJogo.heroi.quadros()
+        .filter(q => q.andando && Math.floor(q.quadro / 9) === linha && q.quadro % 9)
+        .map(q => q.quadro)).size === 8, linha, { timeout: 5500 });
+    } catch {
+      erros.push(`andar ${nome}: o jogo não exibiu os oito quadros da corrida`);
+    } finally {
+      await Promise.all(teclas.map(tecla => page.keyboard.up(tecla)));
     }
-    if (andou === 0) erros.push(`andar: o herói não começou a andar para ${NOME[dir]} (o passo foi bloqueado)`);
+    await page.waitForFunction(() => {
+      const { andando, quadro } = window.__devJogo.heroi.estado();
+      return !andando && quadro % 9 === 0;
+    });
+    const { passo, parado } = await page.evaluate(linha => {
+      const { heroi } = window.__devJogo;
+      heroi.gravar(false);
+      return {
+        passo: heroi.quadros().filter(q => q.andando && Math.floor(q.quadro / 9) === linha && q.quadro % 9),
+        parado: heroi.estado()
+      };
+    }, linha);
+    const validos = passo.every(q => {
+      const i = q.quadro % quadrosPorDirecao;
+      const espada = q.maos.find(m => m.textura.startsWith('mao-espada-gareth'));
+      const [x, y] = maos[linha][i];
+      const [px, py] = punhos[linha];
+      const girada = i !== 4 && i !== 8;
+      const camadaCerta = girada ? espada?.textura.startsWith(`mao-espada-gareth-pose-${linha}-`) :
+        espada?.textura === 'mao-espada-gareth' && espada.quadro === linha;
+      return q.textura === 'cavaleiro-gareth' && !q.flipX && espada && camadaCerta &&
+        espada.camada === (linha >= 3 && linha <= 5 ? 'atras' : 'frente') &&
+        espada.x === x - (girada ? 48 : px) && espada.y === y - (girada ? 48 : py);
+    });
+    if (!passo.length || !validos) erros.push(`andar ${nome}: desalinhamento do corpo ou da espada`);
+    if (parado.quadro !== linha * quadrosPorDirecao) erros.push(`andar ${nome}: não manteve a direção na pose parada`);
+    console.log(`andar ${nome}: ${new Set(passo.map(q => q.quadro)).size}/8 quadros`);
   }
-  await page.evaluate(() => window.__devJogo.heroi.gravar(false));
-  const quadros = await page.evaluate(() => window.__devJogo.heroi.quadros());
-
-  for (const dir of Object.keys(LINHA)) {
-    const passo = quadros.filter(q => q.dir === dir && q.andando);
-    if (!passo.length) { erros.push(`andar: nenhum quadro de passo gravado para ${NOME[dir]}`); continue; }
-    const linhaOk = LINHA[dir];
-    const seq = [];
-    for (const q of passo) {
-      const linha = Math.floor(q.quadro / QUADROS_POR_LINHA);
-      if (linha !== linhaOk) erros.push(`andar ${NOME[dir]}: quadro ${q.quadro} do herói é da linha ${linha} (${Object.keys(LINHA)[linha]}), esperado a linha ${linhaOk}`);
-      if (q.textura !== TEXTURA_HEROI) erros.push(`andar ${NOME[dir]}: textura ${q.textura} no meio do passo (esperado ${TEXTURA_HEROI})`);
-      seq.push(q.quadro);
-    }
-    const flips = new Set(passo.map(q => q.flipX));
-    if (flips.size > 1) erros.push(`andar ${NOME[dir]}: flipX mudou no meio do passo (${[...flips].join(' e ')})`);
-
-    const maos = passo.flatMap(q => q.maos.map(m => ({ ...m, quadroHeroi: q.quadro })));
-    const camadas = new Set(maos.map(m => m.camada));
-    if (camadas.size > 1) {
-      const lista = maos.map(m => `${m.camada === 'atras' ? 'A' : 'F'}${m.quadroHeroi % QUADROS_POR_LINHA + 1}`).join(' ');
-      erros.push(`andar ${NOME[dir]}: a espada trocou de camada (atrás/frente) no passo: ${lista}`);
-    }
-    for (const m of maos) {
-      const linhaMao = Math.floor(m.quadro / MAO_POR_LINHA);
-      if (linhaMao !== linhaOk) erros.push(`andar ${NOME[dir]}: a espada mostra a pose da linha ${linhaMao}, esperado ${linhaOk}`);
-    }
-    console.log(`andar ${NOME[dir]}: quadros ${seq.map(s => s % QUADROS_POR_LINHA + 1).join(',')} · espada ${[...camadas].join('/') || 'sem'}`);
-  }
+  await page.evaluate(() => {
+    window.__devVila.teleportar(12, 20);
+    window.__devJogo.heroi.gravar(true);
+  });
+  await page.keyboard.press('Space');
+  const estadoGolpe = await page.waitForFunction(() => {
+    const jogo = window.__phaserGame.scene.getScene('Game');
+    const pose = window.__devJogo.heroi.estado();
+    return jogo.playerCombat.attack && pose.textura === 'cavaleiro-gareth' &&
+      pose.maos.some(m => m.textura.startsWith('mao-espada-gareth-pose-'));
+  });
+  await estadoGolpe.dispose();
+  await page.waitForFunction(() => !window.__phaserGame.scene.getScene('Game').playerCombat.attack);
+  const golpe = await page.evaluate(() => {
+    const { heroi } = window.__devJogo;
+    heroi.gravar(false);
+    return heroi.quadros();
+  });
+  const corpo = new Set(golpe.map(q => q.quadro));
+  const espada = new Set(golpe.flatMap(q => q.maos.filter(m => m.textura.startsWith('mao-espada-gareth')).map(m => m.textura)));
+  if (corpo.size < 3 || espada.size < 3) erros.push('golpe: o corpo ou a espada ficou preso à mesma pose');
 }

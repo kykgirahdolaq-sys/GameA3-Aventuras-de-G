@@ -1,9 +1,9 @@
-import { spawn, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { atualizarRepo } from './atualizar-repo.mjs';
+import { prepararDependencias } from './preparar-jogo.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
@@ -18,28 +18,7 @@ try {
   console.log('Procurando atualizações do jogo...');
   console.log(atualizarRepo(root).mensagem);
 
-  const stamp = 'node_modules/.aventuras-launcher-lock';
-  const lock = createHash('sha256')
-    .update(readFileSync('package-lock.json'))
-    .update(process.version)
-    .digest('hex');
-  if (!existsSync('node_modules/vite/package.json') || !existsSync(stamp) || readFileSync(stamp, 'utf8') !== lock) {
-    console.log('Preparando as dependências do jogo...');
-    // Repete a instalação uma vez: a rede pode cair (ECONNRESET) e o OneDrive pode travar arquivos (EPERM).
-    const npmCi = 'npm ci --fetch-retries=5 --fetch-retry-mintimeout=5000';
-    const instalar = () => process.platform === 'win32'
-      ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', npmCi], { stdio: 'inherit' })
-      : spawnSync('sh', ['-c', npmCi], { stdio: 'inherit' });
-    let result = instalar();
-    if (result.error || result.status !== 0) {
-      console.log('A instalação falhou. Tentando novamente...');
-      result = instalar();
-    }
-    if (result.error || result.status !== 0) {
-      throw new Error('O npm não conseguiu instalar as dependências. Confira a saída acima.', { cause: result.error });
-    }
-    writeFileSync(stamp, lock);
-  }
+  prepararDependencias(root);
 
   const url = 'http://127.0.0.1:4177/';
   const navegador = encontrarNavegadorApp();

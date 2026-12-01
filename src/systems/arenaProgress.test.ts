@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { arenaDesbloqueada, migrarArenas, proximaArena, registrarVitoria } from './arenaProgress';
+import { arenaDesbloqueada, layoutVilaAtual, migrarArenas, proximaArena, registrarVitoria } from './arenaProgress';
 import { loadProgress, newProgress, saveKey } from './progress';
 
 const storage = new Map<string, string>();
@@ -48,7 +48,7 @@ describe('migração de saves antigos', () => {
   it('save novo: nenhuma arena vencida', () => {
     const p = carregar({ mapa: 'cidade' });
     expect(p.arenasVencidas).toEqual([]);
-    expect(p.layoutVila).toBe(2);
+    expect(p.layoutVila).toBe(layoutVilaAtual);
   });
 
   it('matou Varkhaz: Cripta e Pico vencidas, Covil aberto', () => {
@@ -74,9 +74,9 @@ describe('migração de saves antigos', () => {
     expect(p.dragaoDerrotado).toBe(false);
   });
 
-  it('layoutVila diferente de 2 zera a posição na vila; igual a 2 mantém', () => {
-    expect(carregar({ mapa: 'cidade', posicao: { x: 5, y: 5 } }).posicao).toBeNull();
-    expect(carregar({ mapa: 'cidade', layoutVila: 2, posicao: { x: 5, y: 5 } }).posicao).toEqual({ x: 5, y: 5 });
+  it('layoutVila antigo zera a posição na vila; o atual mantém', () => {
+    expect(carregar({ mapa: 'cidade', layoutVila: layoutVilaAtual - 1, posicao: { x: 22, y: 14 } }).posicao).toBeNull();
+    expect(carregar({ mapa: 'cidade', layoutVila: layoutVilaAtual, posicao: { x: 14, y: 29 } }).posicao).toEqual({ x: 14, y: 29 });
   });
 
   it('migrarArenas ignora ids inválidos', () => {
@@ -113,24 +113,28 @@ describe('A.4: três arenas em ordem, Cripta e itens pendentes', () => {
     expect(p.arenasVencidas).toEqual(['cripta', 'pico', 'covil']);
   });
 
-  it('Cripta: alabarda só na primeira vitória; repetir dá só xp e ouro', async () => {
+  it('Cripta: Lamento cai no chão e pode ser recuperado em vitória repetida', async () => {
     const { aplicarRecompensa } = await import('./ArenaRun');
     const { arenaPorId } = await import('../config/arenas');
     const p = newProgress();
     const primeira = aplicarRecompensa(p, arenaPorId('cripta'));
     expect(primeira.primeiraVez).toBe(true);
-    expect(p.mochila).toContain('alabarda');
+    expect(primeira.itensNoChao).toEqual(['lamento-floresta']);
     p.mochila = p.mochila.map(() => null);
     const ouro = p.ouro;
     const repetida = aplicarRecompensa(p, arenaPorId('cripta'));
     expect(repetida.primeiraVez).toBe(false);
+    expect(repetida.itensNoChao).toEqual(['lamento-floresta']);
+    expect(p.armasBossPendentes).toEqual(['lamento-floresta']);
     expect(p.ouro).toBe(ouro + 80);
     expect(p.mochila.every(item => item === null)).toBe(true);
   });
 
   it('migração: *Pendente true vai para a mochila e o campo zera', () => {
     const p = carregar({ mapa: 'cidade', dragaoDerrotado: true, velakDerrotado: true, brasaPendente: true, fogoPendente: true, sonhoPendente: true });
-    expect(p.mochila).toEqual(expect.arrayContaining(['brasa', 'espada-fogo-dourado', 'adaga-sonho']));
+    expect(p.mochila).toContain('adaga-sonho');
+    expect(p.mochila).not.toContain('brasa');
+    expect(p.mochila).not.toContain('espada-fogo-dourado');
     expect([p.brasaPendente, p.fogoPendente, p.sonhoPendente]).toEqual([false, false, false]);
   });
 
@@ -141,9 +145,11 @@ describe('A.4: três arenas em ordem, Cripta e itens pendentes', () => {
     p.mochila[0] = null;
     p.brasaPendente = true;
     p.fogoPendente = true;
-    expect(resgatarPendentes(p)).toEqual(['espada-fogo-dourado']);
-    expect(p.mochila[0]).toBe('brasa');
+    p.sonhoPendente = true;
+    p.mochila[0] = 'cota';
+    expect(resgatarPendentes(p)).toEqual(['adaga-sonho']);
     expect(p.brasaPendente).toBe(false);
-    expect(p.fogoPendente).toBe(true);
+    expect(p.fogoPendente).toBe(false);
+    expect(p.sonhoPendente).toBe(true);
   });
 });

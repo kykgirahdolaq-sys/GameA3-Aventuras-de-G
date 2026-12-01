@@ -10,7 +10,7 @@ export interface ArenaRunHost {
   abrirPassagem(): void;
   iniciarChefe(): void;
   mostrarPortalDeVolta(): void;
-  /** Dá a recompensa e registra a vitória (item único só na primeira vez: ver `aplicarRecompensa`). */
+  /** Dá a recompensa e registra a vitória (relíquia única enquanto o jogador não a possuir). */
   darRecompensa(): void;
   /** Morte do herói: volta à vila (a arena reinicia na próxima entrada). */
   voltarParaVila(): void;
@@ -95,44 +95,26 @@ export class ArenaRun {
 export interface ResultadoRecompensa {
   primeiraVez: boolean;
   mensagens: string[];
-  /** Itens que não couberam na mochila (ou extras): o host os solta ao lado do portal. */
+  /** Relíquias que o host solta no chão ao lado do portal. */
   itensNoChao: string[];
 }
 
-type ComRecompensa = Pick<Progress, 'mochila' | 'ouro' | 'xp' | 'nivel' | 'vida' | 'arenasVencidas' | 'dragaoDerrotado'
-  | 'velakDerrotado' | 'brasaPendente' | 'fogoPendente' | 'sonhoPendente'> & ComStats;
+type ComRecompensa = Pick<Progress, 'ouro' | 'mochila' | 'arenasVencidas' | 'dragaoDerrotado' | 'velakDerrotado' | 'armasBossPendentes'> & ComStats;
 
-const pendencia: Record<string, 'brasaPendente' | 'fogoPendente' | 'sonhoPendente'> = {
-  brasa: 'brasaPendente', 'espada-fogo-dourado': 'fogoPendente', 'adaga-sonho': 'sonhoPendente'
-};
-
-/** Aplica a recompensa da arena: ouro e XP sempre; itens só na primeira vitória. Registra a vitória. */
-export function aplicarRecompensa(
-  progress: ComRecompensa, arena: ArenaConfig
-): ResultadoRecompensa {
-  const { ouro, xp, itemPrimeiraVez, itensNoChao = [] } = arena.recompensa;
+/** Entrega ouro e XP por vitória. Se a relíquia não foi recolhida, ela continua recuperável. */
+export function aplicarRecompensa(progress: ComRecompensa, arena: ArenaConfig): ResultadoRecompensa {
+  const { ouro, xp } = arena.recompensa;
   const primeiraVez = registrarVitoria(progress, arena.id);
   const mensagens = [`Você ganhou ${xp} de XP e ${ouro} moedas.`];
   progress.ouro += ouro;
   for (const nivel of ganharXp(progress, xp)) mensagens.push(`Você chegou ao nível ${nivel}!`);
-  const noChao: string[] = [];
-  if (primeiraVez) {
-    if (itemPrimeiraVez) {
-      const livre = progress.mochila.indexOf(null);
-      const nome = items[itemPrimeiraVez]?.nome ?? itemPrimeiraVez;
-      if (livre >= 0) {
-        progress.mochila[livre] = itemPrimeiraVez;
-        mensagens.push(`${nome} recebido.`);
-      } else {
-        noChao.push(itemPrimeiraVez);
-        mensagens.push(`Mochila cheia: ${nome} fica ao lado do portal.`);
-      }
-    }
-    noChao.push(...itensNoChao);
-    for (const id of noChao) {
-      const chave = pendencia[id];
-      if (chave) progress[chave] = true;
-    }
+  const itensNoChao: string[] = [];
+  const id = arena.drop;
+  if (progress.equipamento.arma !== id && !progress.mochila.includes(id)) {
+    const pendentes = progress.armasBossPendentes ??= [];
+    if (!pendentes.includes(id)) pendentes.push(id);
+    itensNoChao.push(id);
+    mensagens.push(`${items[id].nome} caiu no chão.`);
   }
-  return { primeiraVez, mensagens, itensNoChao: noChao };
+  return { primeiraVez, mensagens, itensNoChao };
 }

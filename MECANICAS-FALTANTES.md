@@ -1,24 +1,14 @@
 # Passo a passo: o que falta no jogo
 
-> **Para o Codex:** execute **uma etapa por tarefa**, na ordem. Antes de começar, leia `AGENTS.md` e
-> `PLANO-DE-DESENVOLVIMENTO.md` (seção 3, "Definição de pronto"). Ao terminar, troque `[ ]` por `[x]`
-> na etapa e anote o hash do commit. Se uma etapa depender de arte que você não consegue fazer com
-> qualidade, implemente a mecânica com o asset mais próximo que já existe e escreva o prompt do
-> Nano Banana em `docs/arte/`.
->
-> **Como o usuário pede cada etapa ao Codex** (copie e troque o número):
-> ```
-> Leia AGENTS.md, PLANO-DE-DESENVOLVIMENTO.md e MECANICAS-FALTANTES.md.
-> Execute somente a etapa X.Y de MECANICAS-FALTANTES.md, seguindo os critérios de aceite dela e a
-> "Definição de pronto" do plano. Mostre o diagnóstico antes de mudar código. No fim, marque a etapa
-> como feita, faça commit e push, e me responda em português o que mudou, como testar e o que ficou pendente.
-> ```
+> **Decisão do usuário:** o online NÃO fará parte do jogo final (só single player). Se voltar, a etapa é refeita do zero.
+
+> Execute **uma etapa por vez**, na ordem. Ao terminar, troque `[ ]` por `[x]` na etapa e anote o hash do commit.
 
 ---
 
 ## Marco A: Arenas (vem antes do Marco 2)
 
-> Visão aprovada pelo usuário em 26/11/2026: a Vila de Adriel tem uma praça com 12 portais; cada portal leva a
+> Visão aprovada pelo usuário em 26/11/2026: o plano prevê 12 portais na Vila de Adriel. Cada portal leva a
 > uma arena instanciada (monstros → passagem → chefe). Plano técnico: `docs/planos/marco-a-arenas.md`.
 > Arenas 4 a 12: `docs/planos/molde-arena-chefe.md`. Gráfico provisório: o foco é código robusto e mecânica.
 > Regras de todas as etapas: `GameScene`/`UIScene` não crescem, números em `src/config/`, save antigo carrega.
@@ -26,19 +16,12 @@
 ### [x] A.0 Visão, plano e molde
 - **Resumo:** documentação e plano técnico (este bloco, o plano mestre, os dois planos em `docs/planos/`).
 
-### [x] A.1 (2a2ca6e, fa51bef) Vila de Adriel e a praça dos portais
-- **Resumo:** `cidade` passa a se chamar **Vila de Adriel** (o id `cidade` fica). Praça com 12 portais: 3 ativos
-  (Cripta, Pico das Cinzas, Covil do Sonho) e 9 trancados com indicação visual "em breve"; portal de arena ainda
-  não destravada mostra cadeado e o que falta vencer. Some a troca de mapa pelas bordas (`trilhaInicio`, setas,
-  texto "Siga as setas" do mapa M). Mapa geral (M) mostra a vila e o estado de cada arena. Entra o campo de save
-  `arenasVencidas` com a migração mínima (o portal precisa dele).
-- **Arquivos prováveis:** Back: `src/config/arenas.ts` (tipos e os 12 lugares), `src/config/world.ts`,
-  `src/systems/ArenaGate.ts`, `src/systems/arenaProgress.ts`, `src/systems/progress.ts`, `WorldSceneSetup.ts`,
-  `GameScene.ts` (troca os dois `if` do Covil por `ArenaGate`). Front: `public/assets/maps/cidade.json`,
-  `src/ui/PortalPlaza.ts`, `src/ui/WorldMapPanel.ts`, `UIScene.ts`, `SceneVisuals.ts`.
-- **Aceite:** a vila mostra os 12 portais nos 3 estados; entrar no portal 1 leva à Cripta; o 2 e o 3 só abrem
-  depois da arena anterior vencida (ou no modo dev); não existe caminho pelas bordas; M lista as arenas; save
-  antigo de quem venceu Varkhaz abre a vila com Cripta e Pico vencidos; `GameScene` e `UIScene` não crescem.
+### [x] A.1 Vila de Adriel e portais das arenas (2a2ca6e, fa51bef, 72d675d)
+
+- A vila nos penhascos ocupa 65 × 37 tiles e mantém o identificador `cidade`. A loja e a forja ficam no largo. As escadas à direita levam aos três arcos animados.
+- O primeiro arco leva à Cripta de Grakkar. Vencer a Cripta abre o Pico das Cinzas, de Varkhaz. Vencer o Pico abre o Covil do Sonho, de Velak. Uma arena vencida pode ser repetida.
+- O mapa geral (**M**) mostra o estado das três arenas e os nove espaços “Em breve”. As arenas 4 a 12 continuam previstas na etapa 3.5.
+- A migração para o layout 3 reposiciona na vila quem salvou no traçado antigo e preserva as vitórias registradas.
 
 ### [x] A.2 (e8b1c8e, 3538d09) Molde de arena
 - **Resumo:** arena orientada a dados (`src/config/arenas.ts` + camada `arena` no Tiled: `entrada`, `passagem`,
@@ -90,12 +73,17 @@
   (fases, footprint) e da migração (save sem nada, com Varkhaz, com Velak, salvo dentro de arena, com item
   pendente); `npm test`, `build`, `smoke`, `arte:check` passando; revisão final do Arquiteto `PRONTO`.
 
+### [x] A.6 Refino da Vila de Adriel (arte e colisão) (e73d21f)
+- **Resumo:** praça de pedra com variações, musgo e caminho marcado; 3 portais reconhecíveis de longe com sinal de aberto, trancado e vencido; casas com adereços e placas, NPCs na frente do próprio prédio; janelas e lanternas acesas, fumaça na forja, bandeiras; bordas fechadas, casas com colisão; minimapa e guia visual (Vila de Adriel).
+- **Arquivos:** `scripts/arte/vila-adriel.mjs`, `public/assets/arte/vila-*.png`, `public/assets/maps/cidade*.json`, `src/ui/PortalPlaza.ts`, `src/ui/VilaAmbiente.ts`, `docs/arte/biblia-visual.md`, roteiro `scripts/roteiros/A.6-front.mjs`.
+- **Aceite:** roteiro A.6 (praça, portais, forja, mercado; casa e borda barram o herói; save antigo mostra portal vencido e abre; volta da arena nasce livre) + `npm run revisar`.
+
 ---
 
 ## Marco 1: Polimento do que já existe
 
 ### [x] 1.1 (a7ba2d9) Movimento fluido
-Use o prompt completo **"1. Animação fluida de movimento"** de `docs/prompts/movimento-fluido-e-armas.md`.
+Veja os requisitos desta etapa na descrição acima.
 - **Resumo:** sem pausa entre tiles, animação de passos pela distância (`src/systems/WalkAnimator.ts`),
   números em `src/config/movimento.ts`, câmera sem tremido, monstros sem pés deslizando e interpolação
   dos jogadores online.
@@ -145,8 +133,7 @@ Use o prompt completo **"2. Gráfico das armas"** do mesmo arquivo. Faça depois
 > **Muda com o Marco A:** a arena já reinicia a cada entrada. Esta etapa fica só para áreas de caça fora das
 > arenas (se o usuário quiser) ou reaparecimento dentro da arena; revisar antes de começar.
 
-**Hoje:** cada monstro existe uma vez só e não volta enquanto você está no mapa. A Vila e o Pico não
-têm monstros comuns.
+**Hoje:** as três arenas têm monstros comuns. Eles voltam quando o jogador entra novamente na arena. O reaparecimento por tempo continua pendente.
 - Camada `monstros` do Tiled com objetos de **área de spawn** (retângulo + propriedades `tipo`,
   `quantidade`, `tempoRespawn`).
 - O monstro morto reaparece depois do tempo definido, fora da visão do jogador e longe dele.
@@ -154,22 +141,40 @@ têm monstros comuns.
 - **Aceite:** matar e esperar faz o monstro voltar. Trocar de mapa não duplica monstros. O FPS não cai
   (`arte:fps`).
 
-### [ ] 2.4 Morte com penalidade leve
+### [x] 2.4 Morte com penalidade leve (Back 1e35371 + b608549, Front 7bb590b + correção 26ccf81)
 > **Muda com o Marco A:** morrer na arena já volta à vila e reinicia a arena (A.2). Aqui fica só a penalidade.
 
 **Hoje:** ao cair, você acorda na vila com tudo.
-- Perda de uma porcentagem do XP do nível atual (sem perder nível) e de 10% do ouro carregado.
-- Tela curta de "Você caiu" com o botão **Voltar à vila**.
-- Modo dev continua imortal. O chefe reinicia a luta como hoje.
+- Ao morrer: perde 10% do XP do nível atual (nunca perde nível) e 10% do ouro carregado (`src/config/death.ts`).
+- Tela "VOCÊ MORREU" (letreiro em imagem, com música — 2.4b), com o botão **Voltar à vila**.
+- Debuff **Marca da Queda**: ícone de caveira vermelha perto da barra de vida, sem efeito por enquanto, nenhuma poção
+  remove, permanente; morrer de novo não duplica (`progress.debuffs`).
+- Modo dev continua imortal (sem penalidade nem debuff). O chefe reinicia a luta como hoje.
+- **2.4b (Front, e3c097e):** letreiro agora é a imagem do usuário sem fundo rosa (`public/assets/ui/letreiro-morte.png`, originais em `docs/arte/recebidos/tela-morte/`); a tela escurece aos poucos, o letreiro entra com fade+zoom e brilho pulsando, brasas; música `audio/morte.mp3` toca 1x por morte (respeita Som/Mudo); tempos em `telaMorte` (`src/config/death.ts`); `scripts/arte/letreiro-morte.py` refaz o recorte.
 - **Aceite:** os números ficam em `src/config/`. Fechar o jogo durante a tela de morte não duplica
   nem apaga a penalidade.
 
+### [x] 2.4c Áudio de chefes e Vila (0639045)
+> Pedido: música da Vila e das lutas sem emenda, sons dos chefes e Velak com a música da fase 4.
+
+- Vila de Adriel: Cântico das Ruínas em loop sem silêncio na volta. Arena do Varkhaz: rugido na entrada, música da luta em loop só na arena (para ao sair), som "Varkhaz Die" ao morrer.
+- Velak: morte da forma de dragão da fase 1 toca o som próprio; o dragão não encolhe depois; fases 2, 3 e 4 tocam a música da fase 4.
+- **Aceite:** roteiros `2.4c-front.mjs` e `2.4c-qa.mjs` passam no `revisar` e no instalado.
+
+### [x] L.1 Launcher novo (pedido do usuário, 26/11/2026; ligada à 6.2; fazer antes da 2.5) — feito em 0f9d222 + 489e990 + 98e793b + 9aae2c4
+- Launcher = app de desktop (Electron), janela gráfica simples com a arte do jogo (pixel art, logo, fundo).
+- Mostra a versão do jogo, botão ATUALIZAR e, ao lado, botão JOGAR. Mensagens: "Verificando…", "Atualizando…",
+  "Seu jogo está atualizado", erro amigável sem internet. Atualização vem do GitHub (kykgirahdolaq-sys/GameA3-Aventuras-de-G, main),
+  reaproveitando scripts/atualizar-repo.mjs. Jogo aberto = ATUALIZAR desligado.
+- Versão numa fonte única (package.json → config), igual no launcher e no menu do jogo (arquivo novo em src/ui/ ou src/config/).
+- Jogar.cmd e Criar-Atalho.cmd abrem o launcher novo; o caminho antigo (scripts/launcher.mjs) continua como alternativa.
+- **Aceite:** versão igual no launcher e no menu; "Seu jogo está atualizado" coberto em teste automático; save intacto.
 ### [ ] 2.5 Loot por monstro e raridade
 **Hoje:** 65% de chance de derrubar um item aleatório do estoque do mercador.
 - Tabela de loot por inimigo em `src/config/loot.ts` (item, chance e quantidade), incluindo ouro
   variável, munição e consumíveis.
 - Raridades (comum, incomum, raro, épico e lendário) com cor no nome, borda no espaço e brilho no
-  chão. Use as bordas de raridade que já estão nos prompts do Nano Banana.
+  chão. Use as bordas de raridade já definidas na bíblia visual.
 - Variação de atributos nos itens raros (por exemplo, +1 a +3 de ataque). Isso exige salvar instâncias
   de item, não só o `id`. **Faça a migração do save.**
 - **Aceite:** cada inimigo tem um loot coerente com a região. O catálogo do modo dev permite gerar
@@ -220,11 +225,17 @@ têm monstros comuns.
 - Chance de falha a partir de +3, sem destruir o item. O nível de melhoria aparece no nome e no tooltip.
 - **Aceite:** o bônus entra na fórmula única de dano (etapa 2.2) e é salvo na instância do item (etapa 2.5).
 
-### [ ] 3.4 Habilidades que evoluem
-- As habilidades 1–4 são liberadas por nível (hoje todas existem desde o início) e ganham ícones na
-  barra.
-- Ao chegar a certos níveis, o jogador escolhe 1 entre 2 melhorias (por exemplo, a Investida atordoa
-  ou atravessa).
+### [x] 3.4a Árvore de habilidades, efeitos e ícones (c3e5c5c, b216b6f, 9702be8)
+
+- **Árvore (K).** O jogador escolhe entre Guerreiro, Mago, Bruxo, Ladino e Arqueiro. Cada nível concede um ponto para aprender habilidades. Uma ultimate custa dois pontos e as demais habilidades custam um.
+- **Progressão.** Quatro ativas base do caminho principal liberam sua evolução. Com seis ativas do caminho, abrem-se as passivas. Com oito, o jogador pode escolher uma híbrida. Com dez, pode aprender ultimates.
+- **Equipamento.** Há quatro atalhos para ativas (**1–4**), três espaços de passivas e um atalho para a ultimate (**U**). A híbrida usa **H**, exceto Mago de Batalha, que modifica as magias automaticamente. A árvore pode ser redefinida fora de combate para devolver os pontos.
+- **Arte no jogo.** As técnicas usam animações PixelFX em combate. Na árvore, 111 desenhos identificam as 132 habilidades das seis classes. Híbridas da mesma afinidade compartilham o desenho. O ícone da habilidade aparece na lista, no painel de detalhes e no atalho equipado.
+- **Como conferir.** Abra **K**, selecione Corte de Guarda e equipe a técnica em **1**. Feche a árvore e confira o mesmo ícone no atalho. Use a técnica em combate para ver a animação do golpe.
+
+### [ ] 3.4b Melhorias alternativas por habilidade
+
+- Continua pendente a escolha entre duas melhorias para uma mesma técnica em determinados níveis. O exemplo previsto é escolher se a Investida atordoa o alvo ou o atravessa.
 
 ### [ ] 3.5 Nova arena e novo chefe (repita para cada portal, do 4º ao 12º)
 > **Muda com o Marco A:** cada chefe novo é uma arena da praça e segue `docs/planos/molde-arena-chefe.md`.
@@ -241,7 +252,7 @@ Cada chefe é uma tarefa própria. Cada um inclui:
   mecânica única);
 - uma arma lendária de recompensa.
 
-Os prompts de arte dos dragões estão em `docs/prompts/nano-banana-assets.md`.
+
 
 ### [ ] 3.6 Pós-jogo
 > **Muda com o Marco A:** o "fim" passa a ser o último portal ativo da praça; revisar quando houver 12 arenas.
@@ -252,6 +263,8 @@ Os prompts de arte dos dragões estão em `docs/prompts/nano-banana-assets.md`.
 ---
 
 ## Marco 4: Interface e qualidade de vida
+
+> **Escopo:** esta atualização cobre a interface inteira do jogo (menus, HUD, janelas e mochila), além da barra de vida dos chefes (etapa 4.1).
 
 ### [ ] 4.1 Barra de chefe em camadas
 > **Muda com o Marco A:** a barra genérica (nome, título, marcas de fase) nasce na A.3 em `src/ui/BossBar.ts`.
@@ -280,25 +293,6 @@ Os prompts de arte dos dragões estão em `docs/prompts/nano-banana-assets.md`.
 
 ---
 
-## Marco 5: Online (só depois dos Marcos 2 e 3)
-
-### [ ] 5.1 Servidor autoritativo
-- Monstros, dano, drops e reaparecimento passam a ser decididos no servidor Colyseus. O cliente só
-  envia a intenção (mover, atacar).
-- Consulte o Reldens (Phaser + Colyseus) como referência.
-
-### [ ] 5.2 Aparência dos outros jogadores
-- Arma e equipamento reais dos jogadores remotos (hoje é sempre o cavaleiro com espada). Pendência já
-  registrada no prompt das armas.
-
-### [ ] 5.3 Social
-- Chat, grupo com XP compartilhado e troca de itens com confirmação dos dois lados.
-
-### [ ] 5.4 Contas e persistência
-- Login simples e progresso salvo no servidor para o modo online. O single player continua local.
-
----
-
 ## Marco 6: Lançamento
 
 ### [ ] 6.1 Balanceamento e testes
@@ -309,15 +303,15 @@ Os prompts de arte dos dragões estão em `docs/prompts/nano-banana-assets.md`.
 ### [ ] 6.2 Créditos e versão
 - Tela de créditos completa (LPC, pacotes, ferramentas de áudio), número de versão visível no menu e
   notas de atualização.
-- Instalador final (`npm run app:instalador`) testado pelo Claude com `Instalar-Rapido.cmd /auto`.
+- Instalador final (`npm run app:instalador`) testado com `Instalar-Rapido.cmd /auto`.
 
 ---
 
-## Arte que falta pedir no Nano Banana (paralelo aos marcos)
+## Arte que falta produzir (paralelo aos marcos)
 
-O usuário gera esta arte e o Codex integra:
+Arte a produzir e integrar:
 - tilesets por região e folhas de 56 quadros por personagem (`docs/arte/atualizacao-grafica-prompts.md`);
 - ícones de poções e consumíveis, bordas de raridade e barra de atalhos (etapas 2.1 e 2.5);
 - retratos dos NPCs para a caixa de diálogo (etapa 2.6);
 - moldura e camadas da barra de chefe (etapa 4.1);
-- cada dragão novo com a sua região (etapa 3.5, prompts em `docs/prompts/nano-banana-assets.md`).
+- cada dragão novo com a sua região (etapa 3.5).

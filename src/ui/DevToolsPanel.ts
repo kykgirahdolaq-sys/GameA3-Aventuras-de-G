@@ -18,6 +18,7 @@ export interface DevToolsState {
 export interface DevToolsActions {
   getState(): DevToolsState;
   devTravel(destination: MapId): void;
+  repetirEntrada(): void;
   restoreHero(): void;
   toggleFlight(): boolean;
   returnToMenu(): void;
@@ -32,6 +33,10 @@ export interface DevToolsActions {
   matarChefe?(): string;
   /** Sobe 1 nível (GameScene.devSubirNivel). */
   subirNivel?(): string;
+  /** Só mostra o painel VOCÊ MORREU, sem penalidade. */
+  verTelaDeMorte?(): string;
+  /** Põe/tira a Marca da Queda no save de teste. */
+  alternarMarca?(): string;
 }
 
 export interface DevToolsPanelRenderer {
@@ -56,10 +61,16 @@ export class DevToolsPanel {
     const state = this.actions.getState();
     const layer = this.ui.open('dev');
     layer.add([
-      this.ui.box(64, 46, 352, 205),
+      this.ui.box(64, 42, 352, 217),
       this.ui.label(81, 54, 'MODO DEV', 14, gold),
       this.ui.label(81, 76, 'Sessão separada do seu progresso normal.', 9, ivory),
       this.ui.label(81, 95, 'TELEPORTE', 9, gold),
+      this.ui.label(81, 134, 'ARENAS', 9, gold),
+      this.ui.label(81, 196, 'SESSÃO DE TESTE', 9, gold),
+      this.ui.button(172, 51, 101, 'Testar entrada', () => {
+        this.ui.closeModal();
+        this.actions.repetirEntrada();
+      }),
       this.ui.button(279, 51, 93, 'Itens de teste', () => this.showCatalog('armas'), true),
       this.ui.button(380, 51, 23, 'X', () => this.ui.closeModal())
     ]);
@@ -70,30 +81,29 @@ export class DevToolsPanel {
     const inDream = state.progress.mapa === 'sonho';
     const inArena = state.progress.mapa === 'cume' || inDream;
     layer.add([
-      this.ui.button(81, 135, 102, inDream ? 'Reiniciar Velak' : inArena ? 'Reiniciar Varkhaz' : 'Testar Varkhaz',
+      this.ui.button(81, 147, 102, inDream ? 'Reiniciar Velak' : inArena ? 'Reiniciar Varkhaz' : 'Testar Varkhaz',
         () => this.actions.devTravel(inDream ? 'sonho' : 'cume'), true),
-      this.ui.button(187, 135, 102, inArena ? 'Sair do boss' : 'Restaurar vida', () => {
-        if (inArena) this.actions.devTravel('cidade');
-        else {
-          this.actions.restoreHero();
-          this.actions.say('Vida e mana restauradas.');
-          this.ui.closeModal();
-        }
+      ...(!inDream ? [this.ui.button(187, 147, 102, 'Testar Velak', () => this.actions.devTravel('sonho'))] : []),
+      ...(inArena ? [this.ui.button(293, 147, 102, 'Sair do boss', () => this.actions.devTravel('cidade'))] : []),
+      this.ui.button(81, 171, 102, 'Sala do chefe', () => this.run(this.actions.salaDoChefe, 'Sala do chefe indisponível aqui.')),
+      this.ui.button(187, 171, 102, 'Destravar todas', () => this.run(this.actions.destravarTodas, 'Destravar ainda não está ligado.')),
+      this.ui.button(293, 171, 102, 'Matar chefe', () => this.run(this.actions.matarChefe, 'Sem chefe aqui.')),
+      this.ui.button(81, 208, 102, 'Restaurar vida', () => {
+        this.actions.restoreHero();
+        this.actions.say('Vida e mana restauradas.');
+        this.ui.closeModal();
       }),
-      this.ui.button(293, 135, 102, state.flying ? 'F9 Voo ligado' : 'F9 Ligar voo', () => {
+      this.ui.button(187, 208, 102, state.flying ? 'F9 Voo ligado' : 'F9 Ligar voo', () => {
         this.actions.toggleFlight();
         this.ui.closeModal();
       }),
-      this.ui.button(81, 162, 102, 'Sala do chefe', () => this.run(this.actions.salaDoChefe, 'Sala do chefe indisponível aqui.')),
-      this.ui.button(187, 162, 102, 'Destravar todas', () => this.run(this.actions.destravarTodas, 'Destravar ainda não está ligado.')),
-      this.ui.button(293, 162, 102, 'Matar chefe', () => this.run(this.actions.matarChefe, 'Sem chefe aqui.')),
-      this.ui.button(81, 216, 102, 'Subir nível', () => this.run(this.actions.subirNivel, 'Subir nível indisponível.')),
-      this.ui.button(81, 189, 124, 'Voltar ao menu', () => this.actions.returnToMenu()),
-      ...(!inDream ? [this.ui.button(214, 189, 84, 'Testar Velak', () => this.actions.devTravel('sonho'))] : []),
-      ...(inArena ? [this.ui.button(inDream ? 215 : 301, 189, inDream ? 132 : 94, 'Vida e mana', () => {
-        this.actions.restoreHero();
-        this.ui.closeModal();
-      })] : [])
+      this.ui.button(293, 208, 102, 'Subir nível', () => {
+        this.actions.say(this.actions.subirNivel ? this.actions.subirNivel() : 'Subir nível indisponível.');
+        this.showPanel();
+      }),
+      this.ui.button(81, 232, 102, 'Ver tela morte', () => this.run(this.actions.verTelaDeMorte, 'Indisponível.')),
+      this.ui.button(187, 232, 102, 'Marca da Queda', () => this.run(this.actions.alternarMarca, 'Indisponível.')),
+      this.ui.button(293, 232, 102, 'Voltar ao menu', () => this.actions.returnToMenu())
     ]);
   }
 

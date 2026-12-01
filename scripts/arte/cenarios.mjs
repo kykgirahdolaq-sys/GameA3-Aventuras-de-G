@@ -1,7 +1,6 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import sharp from 'sharp';
-import { gravarIndexado, quantizar, rampas } from './paleta.mjs';
-import { assets, lerMapa, mapas } from './mapas.mjs';
+import { mkdir } from 'node:fs/promises';
+import { gravarIndexado, rampas } from './paleta.mjs';
+import { assets } from './mapas.mjs';
 
 const tiles = [];
 const classes = {};
@@ -95,47 +94,3 @@ for (const [id, dados] of tiles.entries()) {
 }
 await mkdir(new URL('tiles/', assets), { recursive: true });
 await gravarIndexado(new URL('tiles/cenarios.png', assets), atlas, largura, tamanho);
-const peças = await Promise.all(tiles.map(bytes => sharp(bytes, { raw: { width: 32, height: 32, channels: 4 } }).png().toBuffer()));
-
-
-// As arenas (ruinas, cume, sonho) são geradas por `arte:arenas`: aqui só a cidade e o atlas de tiles.
-for (const nome of mapas.filter(m => m === 'cidade')) {
-  const mapa = lerMapa(nome);
-  const { piso, bordas, alto, quadros } = classes[nome];
-  const [chao, objetos, acima] = mapa.layers.filter(camada => camada.type === 'tilelayer');
-  const firstgid = 22;
-  mapa.tilesets = [mapa.tilesets[0], {
-    firstgid, name: 'cenarios', image: '../tiles/cenarios.png', imagewidth: largura, imageheight: 32,
-    tilewidth: 32, tileheight: 32, tilecount: tiles.length, columns: tiles.length, margin: 0, spacing: 0,
-    tiles: [{ id: quadros[0], animation: quadros.map(tileid => ({ tileid, duration: 155 })) }]
-  }];
-  const ocupado = new Set(mapa.layers.filter(camada => camada.type === 'objectgroup')
-    .flatMap(camada => camada.objects.map(obj => Math.floor(obj.y / 32) * mapa.width + Math.floor(obj.x / 32))));
-  chao.data = objetos.data.map((gid, i) => {
-    const x = i % mapa.width, y = Math.floor(i / mapa.width);
-    if (gid || ocupado.has(i) || x === 0 || y === 0 || x === mapa.width - 1 || y === mapa.height - 1) return 0;
-    const vizinhos = [i - mapa.width, i + 1, i + mapa.width, i - 1];
-    const lado = vizinhos.findIndex(i => objetos.data[i] === 5);
-    if (lado >= 0 && (x + y * 3) % 4 === 0) return firstgid + bordas[lado];
-    return (x * 13 + y * 23 + x * y * 11) % 13 < 2 ? firstgid + piso[(x + y) % piso.length] : 0;
-  });
-  acima.data.fill(0);
-  for (const [x, y] of lugar[nome].alto) acima.data[y * mapa.width + x] = firstgid + alto;
-  for (const [x, y] of lugar[nome].pontos) acima.data[y * mapa.width + x] = firstgid + quadros[0];
-  objetos.visible = false;
-  mapa.layers = mapa.layers.filter(camada => camada.name !== 'paisagem');
-  mapa.layers.unshift({
-    id: 8, name: 'paisagem', type: 'imagelayer', image: `../arte/${nome}.png`,
-    opacity: 1, visible: true, x: 0, y: 0
-  });
-  mapa.nextlayerid = Math.max(9, mapa.nextlayerid);
-  await writeFile(new URL(`maps/${nome}.json`, assets), JSON.stringify(mapa) + '\n');
-  const camadas = [chao, acima].flatMap(camada => camada.data.flatMap((gid, i) => gid >= firstgid ? [{
-    input: peças[gid - firstgid], left: i % mapa.width * 32, top: Math.floor(i / mapa.width) * 32
-  }] : []));
-  const paisagem = await readFile(new URL(`arte/${nome}.png`, assets));
-  const composto = await sharp(paisagem).composite(camadas).png().toBuffer();
-  const mini = await sharp(composto).resize(129, 72, { kernel: 'nearest', fit: 'fill' }).ensureAlpha().raw().toBuffer();
-  quantizar(mini)(129, 72);
-  await gravarIndexado(new URL(`arte/${nome}-mini.png`, assets), mini, 129, 72);
-}

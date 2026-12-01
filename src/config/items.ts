@@ -1,4 +1,6 @@
 import type { RangedWeapon } from './ranged';
+import { espadaForjavel } from './forja';
+import { ehArmaDeChefe } from './arenas';
 
 export const slots = ['elmo', 'armadura', 'arma', 'escudo', 'calças', 'botas'] as const;
 export type Slot = typeof slots[number];
@@ -32,6 +34,8 @@ export type SwordAura = 'sombras' | 'fogo';
 export type Shop = 'mercador' | 'ferreiro';
 
 const catalog: Item[] = [
+  { id: 'lamento-floresta', nome: 'Lamento da Floresta', tipo: 'arma', ataque: 15, defesa: 0, icone: 7, cor: 0x8ebf57, preco: 0 },
+  { id: 'chama-abismo', nome: 'Chama do Abismo', tipo: 'arma', ataque: 26, defesa: 0, icone: 23, cor: 0xffad57, preco: 0 },
   { id: 'adaga-sonho', nome: 'Adaga do Sonho', tipo: 'arma', ataque: 72, defesa: 12, icone: 12, cor: 0xb7a2ff, preco: 0,
     aura: 'sombras' },
   { id: 'arco', nome: 'Arco de caça', tipo: 'arma', ataque: 6, defesa: 0, icone: 9, cor: 0xe0c398, preco: 27,
@@ -46,6 +50,7 @@ const catalog: Item[] = [
   { id: 'espada-enferrujada', nome: 'Espada enferrujada', tipo: 'arma', ataque: 2, defesa: 0, icone: 13, cor: 0xa66c48, preco: 6 },
   { id: 'espada-madeira', nome: 'Espada de madeira', tipo: 'arma', ataque: 3, defesa: 0, icone: 14, cor: 0xb68c56, preco: 10 },
   { id: 'espada', nome: 'Espada de ferro', tipo: 'arma', ataque: 4, defesa: 0, icone: 0, cor: 0x9fbfc9, preco: 18 },
+  { id: espadaForjavel, nome: 'Espada da Cripta', tipo: 'arma', ataque: 5, defesa: 0, icone: 0, cor: 0xffd391, preco: 0 },
   { id: 'gladio-bronze', nome: 'Gládio de bronze', tipo: 'arma', ataque: 5, defesa: 0, icone: 15, cor: 0xeb6940, preco: 26 },
   { id: 'espada-longa', nome: 'Espada longa de aço', tipo: 'arma', ataque: 7, defesa: 0, icone: 16, cor: 0xdce6e9, preco: 38 },
   { id: 'espada-cavaleiro', nome: 'Espada larga do cavaleiro', tipo: 'arma', ataque: 10, defesa: 1, icone: 17, cor: 0xebc779, preco: 52 },
@@ -73,18 +78,15 @@ const catalog: Item[] = [
     consumivel: { efeito: 'antidoto', valor: 0 } }
 ];
 
-export const items = Object.fromEntries(catalog.map(item => [item.id, item]));
+export const items = Object.fromEntries(catalog.filter(item => item.tipo !== 'arma' || item.id === 'espada' || ehArmaDeChefe(item.id)).map(item => [item.id, item]));
 
 export function getItem(id: string): Item | undefined {
   return Object.hasOwn(items, id) ? items[id] : undefined;
 }
 
-/** Armas que a forja não vende: relíquias de chefes e achados raros. */
-const rare = new Set(['brasa', 'adaga-sonho', 'espada-enferrujada', 'lamina-runica', 'espada-sombras', 'espada-fogo-dourado']);
-
 /** Espadas que monstros comuns podem deixar cair, com peso de sorteio. */
-export const swordLoot: [string, number][] = [['espada-enferrujada', 6], ['lamina-runica', 2], ['espada-sombras', 1]];
+export const swordLoot: [string, number][] = [];
 
 export function stock(shop: Shop): Item[] {
-  return catalog.filter(item => shop === 'ferreiro' ? item.tipo === 'arma' && !rare.has(item.id) : item.tipo !== 'arma');
+  return shop === 'ferreiro' ? [] : catalog.filter(item => item.consumivel && item.consumivel.efeito !== 'antidoto');
 }

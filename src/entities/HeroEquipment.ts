@@ -1,9 +1,15 @@
+import { ehArmaDeChefe } from '../config/arenas';
+import { punhosArmasBoss } from '../config/spritesArmasBoss';
 import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
 import { directionRow, shieldPose, visualWeapon, weaponPose, type WeaponArtId } from '../config/weaponArt';
 import type { Progress } from '../systems/progress';
 import { getItem } from '../config/items';
-import { auraFrame, auraFrameCount } from '../systems/SwordAura';
+import { auraDaForja, auraFrame, auraFrameCount } from '../systems/SwordAura';
+import { garethEspada, garethParado, garethSkin, maoGareth } from '../config/gareth';
+import { espadaForjavel } from '../config/forja';
+import type { HeroAttack } from '../systems/PlayerCombat';
+import { anguloCorrida, centroGolpe, poseGolpe, texturaDoGolpe } from '../systems/SwordSwing';
 
 export class HeroEquipment {
   private readonly armor: Phaser.GameObjects.Graphics;
@@ -19,7 +25,10 @@ export class HeroEquipment {
   }
 
   hand(player: Phaser.GameObjects.Sprite, id: WeaponArtId, direction: Direction, frame: number) {
-    const pose = weaponPose(id, direction, frame);
+    const pose = player.texture.key === garethSkin
+      ? maoGareth(id === 'espada' && frame >= 6 ? poseGolpe(direction, 2, 0).frame :
+        frame >= 6 ? garethParado(direction) : Number(player.frame.name))
+      : weaponPose(id, direction, frame);
     return {
       x: Math.floor(player.x) - player.displayOriginX + pose.x,
       y: Math.floor(player.y) - player.displayOriginY + pose.y
@@ -27,17 +36,18 @@ export class HeroEquipment {
   }
 
   update(player: Phaser.GameObjects.Sprite, equipment: Progress['equipamento'], direction: Direction,
-    attack?: { weapon?: WeaponArtId; direction: Direction; phase: number }): void {
+    attack?: HeroAttack, espadaEmChamas = false, nivel?: number, playTime = 0): void {
     const x = Math.floor(player.x) - player.displayOriginX;
     const y = Math.floor(player.y) - player.displayOriginY;
     const facing = attack?.direction ?? direction;
     const back = facing === Direction.UP;
     const left = facing === Direction.LEFT;
     const front = facing === Direction.DOWN;
-    const step = attack ? 0 : Number(player.frame.name) % 6;
+    const mao = player.texture.key === garethSkin ? maoGareth(Number(player.frame.name)) : undefined;
+    const step = attack ? 0 : mao?.quadro ?? Number(player.frame.name) % 6;
     const depth = player.depth;
     const id = attack ? attack.weapon : visualWeapon(equipment.arma ?? undefined);
-    const frame = attack ? 6 + attack.phase : step;
+    const frame = attack ? 6 + attack.phase : step % 6;
 
     this.armor.setPosition(x, y).setDepth(depth + 0.01).setAlpha(player.alpha).clear();
     this.drawArmor(equipment, front, left, back, step);
@@ -45,17 +55,48 @@ export class HeroEquipment {
     const showWeapon = Boolean(id && !(id === 'azagaia' && attack?.phase === 2));
     this.weapon.setVisible(showWeapon);
     const aura = id ? getItem(id)?.aura : undefined;
-    this.aura.setVisible(Boolean(showWeapon && aura));
-    if (id && showWeapon) {
+    const reliquia = ehArmaDeChefe(equipment.arma) ? equipment.arma : undefined;
+    const forjada = equipment.arma === espadaForjavel && id === 'espada' && mao;
+    this.aura.setVisible(Boolean(showWeapon && !reliquia && (aura || forjada)));
+    if (reliquia && mao && showWeapon) {
+      const [punhoX, punhoY] = punhosArmasBoss[reliquia][mao.direcao];
+      const angulo = attack ? poseGolpe(facing, attack.phase, playTime - attack.start).angulo :
+        anguloCorrida(mao.direcao, mao.quadro);
+      this.weapon.setTexture(`reliquia-${reliquia}`, mao.direcao).setOrigin(punhoX / 64, punhoY / 64)
+        .setPosition(x + mao.x, y + mao.y).setAngle(angulo).setDepth(depth + (mao.atras ? -0.04 : 0.03))
+        .setAlpha(player.alpha);
+      if (espadaEmChamas) this.weapon.setTint(0xffa35b);
+      else this.weapon.clearTint();
+    } else if (id && showWeapon) {
+      this.weapon.setOrigin(0).setAngle(0);
       const pose = weaponPose(id, facing, frame);
       const poseFrame = directionRow(facing) * 10 + frame;
-      const weaponDepth = depth + (pose.atras ? -0.04 : 0.03);
-      this.weapon.setTexture(`mao-${id}`, poseFrame)
-        .setPosition(x, y).setDepth(weaponDepth).setAlpha(player.alpha);
-      if (aura) {
+      const portrait = id === 'espada' && mao;
+      const angulo = !portrait ? 0 : attack ? poseGolpe(facing, attack.phase, playTime - attack.start).angulo :
+        anguloCorrida(portrait.direcao, portrait.quadro);
+      const origemX = !portrait ? pose.x : angulo ? centroGolpe : portrait.punhoX;
+      const origemY = !portrait ? pose.y : angulo ? centroGolpe : portrait.punhoY;
+      const deslocX = mao ? mao.x - origemX : 0;
+      const deslocY = mao ? mao.y - origemY : 0;
+      const weaponDepth = depth + ((mao?.atras ?? pose.atras) ? -0.04 : 0.03);
+      const aplicarPose = (image: Phaser.GameObjects.Image, key: string, quadro: number, camada: number) => {
+        if (portrait && angulo) {
+          image.setTexture(texturaDoGolpe(this.scene, key, quadro, portrait.punhoX, portrait.punhoY, angulo));
+        } else image.setTexture(key, quadro);
+        image.setPosition(x + deslocX, y + deslocY).setDepth(camada).setAlpha(player.alpha);
+      };
+      aplicarPose(this.weapon, portrait ? garethEspada : `mao-${id}`, portrait ? portrait.direcao : poseFrame, weaponDepth);
+      if (espadaEmChamas) {
+        const chama = Math.sin(this.scene.time.now / 75);
+        this.weapon.setTint(chama > 0 ? 0xffa35b : 0xff7745);
+      } else this.weapon.clearTint();
+      if (forjada) {
+        const efeito = auraDaForja(this.scene, nivel, forjada.direcao, attack?.phase === 2);
+        aplicarPose(this.aura, efeito.key, efeito.frame, weaponDepth - 0.005);
+      } else if (aura) {
         // A aura fica logo atrás da lâmina e acompanha a pose e o tempo da cena.
         this.aura.setTexture(`aura-${id}`, poseFrame * auraFrameCount + auraFrame(aura, this.scene.time.now))
-          .setPosition(x, y).setDepth(weaponDepth - 0.005).setAlpha(player.alpha);
+          .setPosition(x + deslocX, y + deslocY).setDepth(weaponDepth - 0.005).setAlpha(player.alpha);
       }
     }
 

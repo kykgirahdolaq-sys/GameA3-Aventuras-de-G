@@ -69,7 +69,7 @@ Em `src/config/chefes.ts`, acrescente ao tipo `BossId` e ao registro `chefes`:
 - Proibido asset/nome do Tibia. Arte de terceiros: crédito em `public/assets/characters/CREDITS.txt`.
 - Registre em `src/config/texturas.json`: `"<textura>": ["pacotes/<arquivo>.png", larguraQuadro, alturaQuadro]`.
   O `BootScene` para o jogo com erro se um chefe da config não tiver textura. Rode `npm run arte:check`.
-- Se a arte boa ainda não existe: esboço simples + prompt do Nano Banana em `docs/arte/` (regra do plano).
+- Se a arte boa ainda não existe: esboço simples (regra do plano).
 
 ## 7. Fases
 - 1 a 4 entradas em `fases`, em ordem decrescente de `aPartirDe` (a primeira é sempre `1`).

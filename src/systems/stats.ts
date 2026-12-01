@@ -1,9 +1,12 @@
+import { ehArmaDeChefe } from '../config/arenas';
 import { atributoIds, atributos, type AtributoId, type Atributos } from '../config/atributos';
 import { getItem } from '../config/items';
 import type { Progress } from './progress';
+import { espadaForjavel, nivelForjado, nivelForjadoBoss, niveisForja, niveisForjaBoss } from '../config/forja';
 
 /** Só o que as fórmulas leem do progresso (facilita testar e usar em arenas). */
-export type ComStats = Pick<Progress, 'nivel' | 'xp' | 'vida' | 'mana' | 'equipamento' | 'atributos' | 'pontos'>;
+export type ComStats = Pick<Progress, 'nivel' | 'xp' | 'vida' | 'mana' | 'equipamento' | 'atributos' | 'pontos' | 'forjaNivel' | 'niveisArmasBoss'>;
+type ComDano = Pick<ComStats, 'nivel' | 'atributos' | 'equipamento' | 'forjaNivel' | 'niveisArmasBoss'>;
 
 export interface ResumoStats {
   nivel: number;
@@ -31,8 +34,13 @@ export const vidaMax = (p: Pick<ComStats, 'nivel' | 'atributos'>) =>
   atributos.base.vida + (p.nivel - 1) * atributos.porNivel.vida + p.atributos.vitalidade * atributos.porPonto.vitalidade.vida;
 export const manaMax = (p: Pick<ComStats, 'nivel' | 'atributos'>) =>
   atributos.base.mana + (p.nivel - 1) * atributos.porNivel.mana + p.atributos.espirito * atributos.porPonto.espirito.mana;
-export const dano = (p: Pick<ComStats, 'nivel' | 'atributos' | 'equipamento'>) =>
-  atributos.base.dano + (p.nivel - 1) * atributos.porNivel.dano + p.atributos.forca * atributos.porPonto.forca.dano + soma(p, 'ataque');
+export const dano = (p: ComDano) => {
+  const arma = p.equipamento.arma;
+  const forja = ehArmaDeChefe(arma) ? niveisForjaBoss[nivelForjadoBoss(p.niveisArmasBoss?.[arma]) - 1].bonus :
+    arma === espadaForjavel ? niveisForja[nivelForjado(p.forjaNivel) - 1].bonus : 0;
+  return atributos.base.dano + (p.nivel - 1) * atributos.porNivel.dano +
+    p.atributos.forca * atributos.porPonto.forca.dano + soma(p, 'ataque') + forja;
+};
 export const defesa = (p: Pick<ComStats, 'equipamento'>) => soma(p, 'defesa');
 export const regenMana = (p: Pick<ComStats, 'atributos'>) => atributos.regen.mana + p.atributos.espirito * atributos.porPonto.espirito.regen;
 export const criticoPct = (p: Pick<ComStats, 'atributos'>) =>
@@ -41,7 +49,7 @@ export const recargaEsquivaMs = (p: Pick<ComStats, 'atributos'>) =>
   Math.max(atributos.esquiva.recargaMinMs, atributos.esquiva.recargaBaseMs - p.atributos.agilidade * atributos.porPonto.agilidade.recargaEsquivaMs);
 
 /** Dano de um golpe; `sorte` (0..1) decide o crítico. Devolve o dano final e se foi crítico. */
-export function rolarDano(p: Pick<ComStats, 'nivel' | 'atributos' | 'equipamento'>, sorte = Math.random()): { dano: number; critico: boolean } {
+export function rolarDano(p: ComDano, sorte = Math.random()): { dano: number; critico: boolean } {
   const base = dano(p);
   const critico = sorte * 100 < criticoPct(p);
   return { dano: critico ? Math.round(base * atributos.critico.multiplicador) : base, critico };

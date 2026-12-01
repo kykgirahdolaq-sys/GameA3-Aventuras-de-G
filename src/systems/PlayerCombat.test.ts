@@ -129,8 +129,18 @@ describe('PlayerCombat: fila, recarga e alvo', () => {
     expect(f.combat.processQueuedAttack(0)).toBe(true);
     expect(f.combat.attack?.direction).toBe(Direction.RIGHT);
     f.combat.updateAttack(weaponArt.espada.tempos[2]);
-    expect(f.host.damageMonster).toHaveBeenCalledWith(f.enemy, 10);
-    expect(f.host.playCombat).toHaveBeenCalledWith('corte');
+    expect(f.host.damageMonster).toHaveBeenCalledWith(f.enemy, 11, 'ataque-jogador-acerto');
+  });
+
+  it.each([true, false])('seleciona o som de impacto conforme crítico: %s', critico => {
+    const f = fixture();
+    f.host.rollDamage = () => ({ dano: 10, critico });
+    f.combat.queueAttack({ x: 1, y: 0 }, f.enemy);
+    f.combat.processQueuedAttack(0);
+    expect(f.host.damageMonster).not.toHaveBeenCalled();
+    f.combat.updateAttack(weaponArt.espada.tempos[2]);
+    if (critico) expect(f.host.damageMonster).toHaveBeenCalledWith(f.enemy, 11, 'impacto-critico');
+    else expect(f.host.damageMonster).toHaveBeenCalledWith(f.enemy, 11, 'ataque-jogador-acerto');
   });
 
   it('não acerta um alvo clicado fora de alcance', () => {
@@ -140,6 +150,26 @@ describe('PlayerCombat: fila, recarga e alvo', () => {
     f.combat.processQueuedAttack(0);
     f.combat.updateAttack(weaponArt.espada.tempos[2]);
     expect(f.host.damageMonster).not.toHaveBeenCalled();
+    expect(f.host.playCombat).toHaveBeenCalledWith('ataque-jogador-normal');
+  });
+
+  it.each(['esqueleto', 'boneco-treino'] as const)('usa o som normal no alvo %s', species => {
+    const f = fixture();
+    const enemy = new Monster('alvo', species, f.enemy.sprite, { x: 1, y: 0 });
+    f.monsters.set(enemy.id, { monster: enemy, tile: { x: 1, y: 0 } });
+    f.combat.queueAttack({ x: 1, y: 0 }, enemy);
+    f.combat.processQueuedAttack(0);
+    f.combat.updateAttack(weaponArt.espada.tempos[2]);
+    expect(f.host.damageMonster).toHaveBeenCalledWith(enemy, 11, 'ataque-jogador-normal');
+  });
+
+  it('usa o som normal quando o alvo não recebe dano', () => {
+    const f = fixture();
+    f.host.damageMonster = vi.fn(() => 0);
+    f.combat.queueAttack({ x: 1, y: 0 }, f.enemy);
+    f.combat.processQueuedAttack(0);
+    f.combat.updateAttack(weaponArt.espada.tempos[2]);
+    expect(f.host.playCombat).toHaveBeenCalledWith('ataque-jogador-normal');
   });
 });
 
@@ -194,7 +224,7 @@ describe('PlayerCombat: habilidades e disparos', () => {
     expect(f.host.save).toHaveBeenCalledOnce();
     expect(f.host.playCombat).toHaveBeenCalledWith('arco');
     f.tweens.at(-1)?.onComplete?.();
-    expect(f.host.damageMonster).toHaveBeenCalledWith(f.enemy, 16, 'impacto-fogo');
+    expect(f.host.damageMonster).toHaveBeenCalledWith(f.enemy, 17, 'impacto-fogo');
   });
 
   it('aplica veneno em dano atrasado e gelo com lentidão temporária', () => {

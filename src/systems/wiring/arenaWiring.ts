@@ -13,13 +13,17 @@ import { chefePorEspecie } from '../../config/chefes';
 import type { Monster } from '../../entities/Monster';
 import { storeProgress, type Tile } from '../progress';
 import { manaMax, vidaMax } from '../stats';
+import { MorteEmEspera, registrarMorte } from '../DeathPenalty';
+import { getGameEventBus } from '../GameEventBus';
 import { ganchoDoHeroi } from '../devHeroi';
+import { deixarCorpo, lerCorpos } from '../ChefeCorpo';
 
 const hero = 'player';
 
 /** Liga a `ArenaRun` à cena: passagem bloqueada, chefe, recompensa e portal de volta. Fora de arena não faz nada. */
 export class ArenaWiring {
   run?: ArenaRun;
+  private paredeFogo?: Phaser.GameObjects.Sprite;
   private readonly bloqueios: { id: string; sprite: Phaser.GameObjects.Sprite }[] = [];
   private tileDoChefe?: Tile;
   private chefe?: Monster;
@@ -35,6 +39,14 @@ export class ArenaWiring {
     Object.assign(window, { __jogoPronto: true });
     // Só para o smoke: cada início de cena publica o mapa atual (o smoke espera por isso, não por sleep).
     if (scene.state.devMode) {
+      /** Áudio em curso (roteiro 2.4c): música da cena, loop do Varkhaz, faixa do Velak, cues de chefe tocados e escala do chefe. */
+      Object.assign(window, { __devAudio: () => ({
+        musica: (this.scene.music as unknown as { estado?: unknown } | undefined)?.estado,
+        varkhaz: this.scene.world.varkhazMusic?.estado,
+        velakFaixa: this.scene.world.velakMusic?.faixa,
+        cues: [...(this.scene as unknown as { combatAudio: { tocados: string[] } }).combatAudio.tocados],
+        escalaChefe: this.chefe ? { x: this.chefe.sprite.scaleX, y: this.chefe.sprite.scaleY } : undefined
+      }) });
       delete (window as unknown as { __devArena?: unknown }).__devArena; // gancho velho de outra cena não vale mais
       const heroi = ganchoDoHeroi(scene, scene.world.player, scene.gridEngine);
       Object.assign(window, { __devMapa: scene.progress.mapa, __devJogo: {
@@ -83,10 +95,22 @@ export class ArenaWiring {
     });
     if (layout) this.bloquearPassagem();
     this.run.iniciar();
+    const exigida = this.armaEmFalta();
+    if (exigida) scene.time.delayedCall(0, () => {
+      if (this.encerrada) return;
+      scene.say(`${items[exigida].nome} deve estar equipada para enfrentar este chefe.`);
+      scene.progress.vida = 0;
+      heroiCaiu(scene);
+    });
   }
 
   /** O chefe só luta depois da passagem aberta e do herói na sala (sem camada `arena`: sempre solto). */
   get lutaLiberada(): boolean { return !this.run || this.run.lutaLiberada || this.run.fase === 'vitoria'; }
+
+  armaEmFalta(): string | undefined {
+    const exigida = this.scene.state.devMode ? undefined : arenaPorMapa(this.scene.progress.mapa)?.exige;
+    return exigida && this.scene.progress.equipamento.arma !== exigida ? exigida : undefined;
+  }
 
   monstroMorreu(): void { this.run?.monstroMorreu(); }
 
@@ -143,24 +167,31 @@ export class ArenaWiring {
       chefeMorreu: (_tile, alvo) => this.apagarChefe(alvo as Phaser.GameObjects.Sprite),
       transicao: () => this.encerrada || scene.state.transitioning
     }, {
-      fx: new BossCinematics(scene),
+      fx: new BossCinematics(scene, cue => scene.sceneAudio.playCombat(cue)),
       hud,
       leitura: () => {
         const luta = world.velakFight;
-        return luta?.active ? { life: luta.displayLife, total: luta.phaseTotal, phase: luta.phase } : undefined;
+        if (luta?.active) return { life: luta.displayLife, total: luta.phaseTotal, phase: luta.phase };
+        const dragao = world.dragonFight;
+        return dragao?.active && world.dragon ? { life: world.dragon.vida, total: world.dragon.stats.health, phase: dragao.phase } : undefined;
       }
     }, semCamada);
   }
 
   private apagarChefe(sprite: Phaser.GameObjects.Sprite): void {
     const { scene } = this;
-    if (sprite?.active) {
+    if (sprite?.active && this.chefe && deixarCorpo(sprite, this.chefe.species)) {
+      // O corpo do chefe fica no chão até sair da arena (Varkhaz, Grakkar).
+    } else if (sprite?.active) {
       scene.tweens.add({ targets: sprite, alpha: 0, delay: 630, duration: 350, onComplete: () => sprite.destroy() });
     }
     this.run?.chefeMorreu();
   }
 
-  heroiEntrou(tile: Tile): void { this.run?.heroiEntrou(tile); }
+  heroiEntrou(tile: Tile): void {
+    this.run?.heroiEntrou(tile);
+    this.scene.sceneAudio.heroiMudouDeLugar();
+  }
 
   /** Atalho F8: abre a passagem e põe o herói na sala do chefe. */
   irParaSalaDoChefe(): string {
@@ -178,6 +209,16 @@ export class ArenaWiring {
   private bloquearPassagem(): void {
     const { scene } = this;
     const layout = scene.world.arenaLayout!;
+    const { x0, x1, y1 } = layout.passagem;
+    if (!scene.anims.exists('parede-fogo-acesa')) {
+      scene.anims.create({
+        key: 'parede-fogo-acesa', frames: scene.anims.generateFrameNumbers('parede-fogo'),
+        frameRate: 10, repeat: -1
+      });
+    }
+    this.paredeFogo = scene.add.sprite((x0 + x1 + 1) * tileSize / 2, (y1 + 1) * tileSize, 'parede-fogo')
+      .setOrigin(0.5, 1).setDisplaySize((x1 - x0 + 1) * tileSize + 12, 78)
+      .setDepth((y1 + 1) * tileSize).play('parede-fogo-acesa');
     for (const tile of tilesDe(layout.passagem)) {
       if (scene.gridEngine.isTileBlocked(tile)) continue;
       const id = `passagem-${tile.x}-${tile.y}`;
@@ -204,9 +245,11 @@ export class ArenaWiring {
       mapa: this.scene.progress.mapa,
       salaDoChefe: () => this.irParaSalaDoChefe(), matarChefe: () => this.matarChefe(),
       estado: () => ({ sprite: this.spriteDoChefe(), fase: this.run?.fase, chefeVivo: !!this.chefe && this.scene.world.monsters.has(this.chefe.id), invulneravel: this.chefeInvulneravel, vencidas: [...this.scene.progress.arenasVencidas] }),
+      corpos: () => lerCorpos(this.scene),
       monstrosVivos: () => this.comuns().length,
       matarMonstros: () => this.matarMonstros(),
       passagemAberta: () => this.bloqueios.length === 0,
+      paredeFogoVisivel: () => !!this.paredeFogo?.active,
       fase: () => this.run?.fase,
       matarHeroi: () => this.matarHeroi(),
       moverHeroiPara: (x: number, y: number) => { this.scene.gridEngine.setPosition(hero, { x, y }); },
@@ -252,6 +295,8 @@ export class ArenaWiring {
   }
 
   private abrirPassagem(): void {
+    this.paredeFogo?.destroy();
+    this.paredeFogo = undefined;
     for (const { id, sprite } of this.bloqueios.splice(0)) {
       this.scene.gridEngine.removeCharacter(id);
       sprite.destroy();
@@ -269,7 +314,7 @@ export class ArenaWiring {
 
 export const montarArena = (scene: GameScene): ArenaWiring => new ArenaWiring(scene);
 
-/** Volta à Vila de Adriel com a vida cheia (sem penalidade). */
+/** Volta à Vila de Adriel com a vida cheia (a penalidade da morte já foi aplicada em `heroiCaiu`). */
 export function voltarParaVila(scene: GameScene): void {
   const progress = scene.state.progress;
   progress.vida = vidaMax(progress);
@@ -280,7 +325,29 @@ export function voltarParaVila(scene: GameScene): void {
   scene.changeScene(progress, ['Você acordou na Vila de Adriel.']);
 }
 
-/** Herói sem vida: a arena trata; depois da vitória (ou fora de arena) volta direto à vila. */
+const mortes = new WeakMap<GameScene, MorteEmEspera>();
+
+/** Herói sem vida: grava a penalidade, mostra o painel e só então volta (arena trata; fora dela, direto à vila). */
 export function heroiCaiu(scene: GameScene): void {
-  if (!scene.arena.run?.heroiCaiu()) voltarParaVila(scene);
+  if (mortes.get(scene)?.esperando) return;
+  const seguir = () => { if (!scene.arena.run?.heroiCaiu()) voltarParaVila(scene); };
+  // Penalidade gravada ANTES de qualquer tela: fechar o jogo agora não repete nem perde.
+  const morte = registrarMorte(scene.state.progress, scene.state.devMode);
+  if (!morte) { seguir(); return; }
+  storeProgress(scene.state.progress);
+  const bus = getGameEventBus(scene.game);
+  const espera = new MorteEmEspera({
+    emitirMorreu: dados => bus.emit('heroi-morreu', dados),
+    // `transitioning` deixa o herói parado, invulnerável e sem agir; a volta à vila o religa antes de reiniciar.
+    bloquear: ligado => { scene.state.transitioning = ligado; },
+    seguir,
+    agendar: (ms, fn) => { const t = scene.time.delayedCall(ms, fn); return () => t.remove(false); }
+  });
+  mortes.set(scene, espera);
+  const confirmar = () => espera.confirmar();
+  bus.on('morte-confirmada', confirmar);
+  const limpar = () => { bus.off('morte-confirmada', confirmar); espera.abandonar(); };
+  scene.events.once('shutdown', limpar);
+  scene.events.once('destroy', limpar);
+  espera.iniciar(morte);
 }

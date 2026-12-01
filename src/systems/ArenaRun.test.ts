@@ -124,7 +124,7 @@ describe('ArenaRun: morte do herói', () => {
 });
 
 describe('aplicarRecompensa', () => {
-  it('primeira vitória: ouro, xp, item na mochila e espelho do save', () => {
+  it('primeira vitória: ouro, xp, arma no chão e espelho do save', () => {
     const p = newProgress();
     const ouro = p.ouro;
     const r = aplicarRecompensa(p, arenaPorId('pico'));
@@ -132,9 +132,9 @@ describe('aplicarRecompensa', () => {
     expect(p.arenasVencidas).toContain('pico');
     expect(p.dragaoDerrotado).toBe(true);
     expect(p.ouro).toBe(ouro + 120);
-    expect(p.mochila).toContain('brasa');
-    expect(r.itensNoChao).toEqual(['espada-fogo-dourado']);
-    expect(p.fogoPendente).toBe(true);
+    expect(p.mochila).not.toContain('chama-abismo');
+    expect(r.itensNoChao).toEqual(['chama-abismo']);
+    expect(p.armasBossPendentes).toEqual(['chama-abismo']);
     expect(p.brasaPendente).toBe(false);
   });
 
@@ -143,15 +143,15 @@ describe('aplicarRecompensa', () => {
     p.mochila = p.mochila.map(() => 'pocao');
     const r = aplicarRecompensa(p, arenaPorId('covil'));
     expect(r.itensNoChao).toEqual(['adaga-sonho']);
-    expect(p.sonhoPendente).toBe(true);
+    expect(p.armasBossPendentes).toEqual(['adaga-sonho']);
     expect(p.velakDerrotado).toBe(true);
   });
 
   it('repetir arena vencida dá xp e ouro, nunca o item único', () => {
     const p = newProgress();
     aplicarRecompensa(p, arenaPorId('pico'));
-    p.mochila = p.mochila.map(() => null);
-    p.fogoPendente = false;
+    p.equipamento.arma = 'chama-abismo';
+    p.armasBossPendentes = [];
     const ouro = p.ouro;
     const r = aplicarRecompensa(p, arenaPorId('pico'));
     expect(r.primeiraVez).toBe(false);

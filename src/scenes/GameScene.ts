@@ -12,16 +12,20 @@ import { type MapId } from '../config/world';
 import { ammoIds, ammoLimit, ammunition, isAmmo, type AmmoId } from '../config/ranged';
 import { readGraphics, saveSoundMuted } from '../systems/settings';
 import { CombatAudio } from '../systems/CombatAudio';
+import { chefePorEspecie } from '../config/chefes';
 import { movimento, tileSize } from '../config/movimento';
 import { WalkAnimator } from '../systems/WalkAnimator';
 import { HeroMovement } from '../systems/HeroMovement';
 import { InventoryActions } from '../systems/InventoryActions';
+import type { ClassCombat } from '../systems/ClassCombat';
+import { tecnica, hibridaDaArvore } from '../systems/SkillTree';
 import { PlayerCombat } from '../systems/PlayerCombat';
 import { EnemyCombat } from '../systems/EnemyCombat';
 import { GuestMotion } from '../systems/GuestMotion';
 import { getGameEventBus } from '../systems/GameEventBus';
 import { WorldSceneSetup } from '../systems/WorldSceneSetup';
 import { SceneAudio } from '../systems/SceneAudio';
+import { dentroDe } from '../systems/arenaLayout';
 import { SceneDev } from '../systems/SceneDev';
 import { ArenaGate } from '../systems/ArenaGate';
 import { montarPraca, plazaItems } from '../systems/wiring/plazaWiring';
@@ -33,7 +37,7 @@ import { SceneTarget } from '../systems/SceneTarget';
 import { SceneDrops } from '../systems/SceneDrops';
 import type { WorldPieces } from '../systems/WorldSceneSetup';
 import { RunState, type RunOptions } from '../systems/RunState';
-import { createEnemyCombat, createPlayerCombat, createSceneCombat } from '../systems/wiring/combatWiring';
+import { createClassCombat, createEnemyCombat, createPlayerCombat, createSceneCombat } from '../systems/wiring/combatWiring';
 import { createConsumables } from '../systems/wiring/consumablesWiring';
 import { ligarEfeitoNivel } from '../ui/EfeitoNivel';
 import { regenerarMana, recargaEsquivaMs, vidaMax } from '../systems/stats';
@@ -53,8 +57,10 @@ export class GameScene extends Phaser.Scene {
   heroMovement!: HeroMovement;
   private inventoryActions!: InventoryActions;
   private playerCombat!: PlayerCombat;
+  classCombat!: ClassCombat;
+  private oculto = false;
   private enemyCombat!: EnemyCombat;
-  /** Poções (F1–F5) e veneno: a API que o HUD usa (`usarAtalho`, `atribuirAtalho`, `quantidade`, `recargaRestante`, `aoUsar`). */
+  /** Poções (F1–F3) e veneno: a API que o HUD usa (`usarAtalho`, `atribuirAtalho`, `quantidade`, `recargaRestante`, `aoUsar`). */
   consumables!: Consumables;
   music?: Phaser.Sound.BaseSound;
   sceneAudio!: SceneAudio;
@@ -118,7 +124,11 @@ export class GameScene extends Phaser.Scene {
       setMusic: music => { scene.music = music; },
       get sound() { return scene.sound; },
       saveSoundMuted: muted => saveSoundMuted(muted),
-      get progress() { return scene.state.progress; }
+      get progress() { return scene.state.progress; },
+      naSalaDoChefe: () => {
+        const sala = scene.world.arenaLayout?.salaChefe;
+        return !!sala && dentroDe(sala, scene.position);
+      }
     });
     this.sceneDrops?.clear();
     this.sceneDrops = new SceneDrops({
@@ -194,7 +204,8 @@ export class GameScene extends Phaser.Scene {
       setWalkingOnDirt: value => { scene.state.walkingOnDirt = value; },
       heroEquipment: {
         update: (player, equipamento, direction, attack) =>
-          scene.world.heroEquipment.update(player, equipamento, direction, attack)
+          scene.world.heroEquipment.update(player, equipamento, direction, attack, scene.classCombat?.espadaEmChamas,
+            scene.progress.forjaNivel, scene.state.playTime)
       },
       sceneAudio: {
         playCombat: (cue, detune, pan) => scene.sceneAudio.playCombat(cue, detune, pan)
@@ -290,6 +301,8 @@ export class GameScene extends Phaser.Scene {
       save: () => this.save()
     });
     this.playerCombat = createPlayerCombat(this);
+    this.classCombat = createClassCombat(this, this.playerCombat);
+    this.oculto = false;
     this.consumables = createConsumables(this);
     ligarEfeitoNivel(this);
     this.enemyCombat = createEnemyCombat(this);
@@ -318,7 +331,7 @@ export class GameScene extends Phaser.Scene {
       pointerAttack: (pointer, hits) => this.playerCombat.pointerAttack(pointer, hits),
       cycleAmmo: () => this.cycleAmmo(),
       interact: () => this.interact(),
-      useAbility: index => this.playerCombat.useAbility(index),
+      useAbility: index => this.useAbility(index),
       useConsumable: index => { this.consumables.usarAtalho(index); },
       onDodge: () => {
         this.sceneAudio.playCombat('esquiva');
@@ -344,7 +357,18 @@ export class GameScene extends Phaser.Scene {
     this.time.addEvent({ delay: atributos.regen.intervaloMs, loop: true, callback: this.recover, callbackScope: this });
     const save = () => this.save();
     const visibility = () => { if (document.hidden) this.save(); };
-    const onPostUpdate = (time: number, delta: number) => this.sceneVisuals.updateMovementVisuals(time, delta);
+    const onPostUpdate = (time: number, delta: number) => {
+      this.sceneVisuals.updateMovementVisuals(time, delta);
+      if (this.target) {
+        const { sprite, species } = this.target;
+        const chefe = chefePorEspecie(species);
+        const largura = tileSize * (chefe?.area.largura ?? 1);
+        const pe = sprite.getBottomCenter();
+        this.world.marker.setDisplaySize(largura + 4, largura + 4)
+          .setPosition(pe.x, pe.y - tileSize / 2 - (chefe?.offsetY ?? 1))
+          .setDepth(sprite.depth - 0.5);
+      }
+    };
     this.events.on(Phaser.Scenes.Events.POST_UPDATE, onPostUpdate);
     window.addEventListener('pagehide', save);
     window.addEventListener('beforeunload', save);
@@ -367,10 +391,11 @@ export class GameScene extends Phaser.Scene {
       this.online = undefined;
     });
 
-    this.scene.launch('UI', { world: this });
+    this.scene.launch('UI', { world: this, retornoPortal: data.retornoPortal });
     if (this.state.playing) {
       this.cameras.main.fadeIn(240, 12, 13, 19);
-      this.sceneAudio.startMusic();
+      if (this.world.velakMusic) this.world.velakMusic.setPhase(1);
+      else this.sceneAudio.startMusic();
       const endpoint = import.meta.env.VITE_ONLINE_URL;
       if (endpoint && !this.state.devMode) {
         this.online = new OnlineSession(players => this.showGuests(players), status => { this.state.onlineStatus = status; });
@@ -380,7 +405,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   start(progress: Progress, dev = false): void {
-    this.changeScene(progress, [dev ? 'Sessão de teste isolada. F8 abre o painel.' : 'Encontre a loja e a forja na vila. Siga ao norte para a cripta.'], dev);
+    this.changeScene(progress, [dev ? 'Sessão de teste isolada. F8 abre o painel.' : 'Encontre a loja e a forja no largo. Suba as escadas à direita para os portais.'], dev);
   }
 
   startDev(): void {
@@ -432,13 +457,15 @@ export class GameScene extends Phaser.Scene {
 
   hurtPlayer(amount: number): void {
     if (this.state.devMode || this.state.flying || this.state.transitioning || this.state.playTime < this.heroMovement.invulnerableUntil) return;
-    const damage = Math.max(1, amount - this.defense);
+    const damage = this.classCombat.receber(Math.max(1, amount - this.defense));
+    if (damage === 0) return;
     this.state.progress.vida = Math.max(0, this.state.progress.vida - damage);
     this.sceneVisuals.float(this.world.player, `-${damage}`, 0xfd9497);
     this.sceneVisuals.hitSparks(this.world.player, 0xff9d83);
     this.sceneAudio.playCombat('dano-heroi');
     if (!this.playerCombat.attack && !this.state.performing.has(hero)) this.sceneVisuals.pose(hero, 'hurt', 210);
     if (this.state.progress.vida > 0) return;
+    this.classCombat.limparEfeitos();
     heroiCaiu(this);
   }
 
@@ -468,10 +495,6 @@ export class GameScene extends Phaser.Scene {
     this.inventoryActions.cycleAmmo();
   }
 
-  buyAmmo(id: AmmoId): void {
-    this.inventoryActions.buyAmmo(id);
-  }
-
   equip(index: number, slot: Slot): boolean {
     return this.inventoryActions.equip(index, slot);
   }
@@ -495,7 +518,24 @@ export class GameScene extends Phaser.Scene {
   private interact(preferred?: Shop): void { this.sceneTarget.interact(preferred); }
 
   useAbility(index: number): void {
-    this.playerCombat.useAbility(index);
+    const ativa = tecnica(this.progress.arvore.ativas[index]);
+    if (ativa) this.classCombat.usar(ativa);
+    else this.playerCombat.useAbility(index);
+  }
+
+  useClassAbility(grupo: 'ultimate' | 'hibrida'): void {
+    if (!this.playing || this.state.transitioning) return;
+    const { arvore } = this.progress;
+    const id = grupo === 'ultimate' ? arvore.ultimate : hibridaDaArvore(arvore)?.id;
+    const skill = tecnica(id);
+    if (skill) this.classCombat.usar(skill);
+    else if (id) this.say('Mago de Batalha já modifica suas magias.');
+    else this.say(grupo === 'ultimate' ? 'Equipe uma ultimate na árvore (K).' : 'Escolha uma híbrida na árvore (K).');
+  }
+
+  get canEditSkills(): boolean {
+    return this.playing && !this.state.transitioning && !this.flying &&
+      !this.classCombat.emCombate && !this.playerCombat.attack;
   }
 
   get attackCooldown(): { remaining: number; progress: number } { return this.getters.attackCooldown; }
@@ -528,6 +568,15 @@ export class GameScene extends Phaser.Scene {
     if (!this.state.playing || this.state.transitioning) return;
     this.state.playTime += delta;
     this.playerCombat.updateAttack(this.state.playTime);
+    if (this.oculto !== this.classCombat.oculto) {
+      this.oculto = this.classCombat.oculto;
+      this.world.player.setAlpha(this.oculto ? .43 : 1);
+      if (this.oculto) {
+        for (const monster of this.world.monsters.values()) {
+          if (!this.isBoss(monster)) this.gridEngine.stopMovement(monster.id);
+        }
+      }
+    }
     const now = this.state.playTime;
     const position = this.gridEngine.getPosition(hero);
     this.online?.send(position, this.gridEngine.getFacingDirection(hero));
@@ -545,9 +594,6 @@ export class GameScene extends Phaser.Scene {
     if (this.state.transitioning) return;
     this.sceneVisuals.updateBossVisuals();
 
-    if (this.target) {
-      this.world.marker.setAlpha(0.78 + Math.sin(time * 0.012) * 0.20).setPosition(this.target.sprite.x + this.target.sprite.displayWidth / 2, this.target.sprite.y + this.target.sprite.displayHeight - 16);
-    }
     this.enemyCombat.update([...this.world.monsters.values()].filter(monster =>
       this.arena.podeAgir(monster) && !this.state.performing.has(monster.id)), position, now);
   }

@@ -20,7 +20,11 @@ import { VelakFight } from './VelakFight';
 import { VarkhazMusic } from './VarkhazMusic';
 import { VelakMusic } from './VelakMusic';
 import type { CombatCue } from './CombatAudio';
+import { ancoraAdriel, texturaNpcAdriel, animarNpcAdriel } from './VilaAdriel';
+import { prepararBonecoTreino } from '../entities/BonecoTreino';
 import { HeroEquipment } from '../entities/HeroEquipment';
+import { obterSkill } from '../config/skillTree';
+import { mostrarImpacto } from './SkillEffects';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -47,7 +51,7 @@ export interface WorldPieces {
   gridEngine: GridEngine;
   monsters: Map<string, Monster>;
   portals: Destination[];
-  marker: Phaser.GameObjects.Graphics;
+  marker: Phaser.GameObjects.Image;
   /** Camada Tiled `arena`; ausente = mapa sem arena (comportamento antigo). */
   arenaLayout?: ArenaLayout;
   merchants: Map<Shop, Tile>;
@@ -89,18 +93,28 @@ export class WorldSceneSetup {
 
     registerAnimations(scene);
     const map = scene.make.tilemap({ key: mapa });
-    scene.add.image(0, 0, `fundo-${mapa}`).setOrigin(0).setDepth(-100);
+    if (mapa !== 'cidade') scene.add.image(0, 0, `fundo-${mapa}`).setOrigin(0).setDepth(-100);
     const vale = map.addTilesetImage('vale')!;
     const cenarios = map.addTilesetImage('cenarios')!;
     // O Grid Engine bloqueia posições sem tile. A base invisível cobre as lacunas da decoração.
-    map.createBlankLayer('base-logica', vale)!.fill(vale.firstgid).setVisible(false);
-    const chao = map.createLayer('chao', [vale, cenarios])!.setDepth(-90);
+    if (mapa !== 'cidade') map.createBlankLayer('base-logica', vale)!.fill(vale.firstgid).setVisible(false);
+    const adriel = mapa === 'cidade' ? map.addTilesetImage('adriel') : null;
+    const chao = map.createLayer('chao', adriel ? [vale, adriel] : [vale, cenarios])!.setDepth(-90);
+    if (adriel) {
+      desenharChaoAdriel(scene, chao);
+      map.createLayer('vila', adriel)!.setDepth(1);
+    }
     map.createLayer('objetos', vale)!.setVisible(false);
     const acima = map.createLayer('acima', cenarios)!.setDepth(1300);
     const tileAnimation = new TileAnimation(cenarios, [chao, acima]);
     const atmosphere = new WorldAtmosphere(scene, aspecto, map.widthInPixels, map.heightInPixels, acima, cenarios);
 
     const arenaLayout = arenaPorMapa(mapa) ? lerArena(map.getObjectLayer('arena')?.objects ?? [], tileSize) : undefined;
+    if (arenaLayout) {
+      const sala = arenaLayout.salaChefe;
+      scene.add.image(0, 0, `sala-${mapa}`).setOrigin(0).setDepth(-99)
+        .setDisplaySize(map.widthInPixels, (sala.y1 + 1) * tileSize);
+    }
     const spawn = arenaLayout?.entrada ?? this.objectTile(map.findObject('spawns', obj => obj.name === hero)!);
     const saved = host.progress.posicao;
     const occupied = (layer: string, position: Tile) => map.getObjectLayer(layer)?.objects
@@ -142,8 +156,11 @@ export class WorldSceneSetup {
       const species = object.name;
       if (!isEnemy(species)) continue;
       const chefeCfg = chefePorEspecie(species);
+      const voando = species === 'dragao' && !!arenaLayout;
       const tile = chefeCfg && arenaLayout
         ? origemDoChefe(arenaLayout.chefe, chefeCfg.area, arenaLayout.salaChefe) : object.tile();
+      // A última fileira da área do dragão encosta na borda norte caminhável.
+      if (voando && chefeCfg && arenaLayout) tile.y = arenaLayout.salaChefe.y0 - chefeCfg.area.altura;
       // Com a camada `arena` o chefe renasce a cada entrada (arena repetível); sem ela, vale o comportamento antigo.
       if (species === 'dragao' && host.progress.dragaoDerrotado && !arenaLayout) continue;
       if (species === 'velak' && host.progress.velakDerrotado && !arenaLayout) continue;
@@ -152,11 +169,11 @@ export class WorldSceneSetup {
       const area = cfg?.area ?? areaUnitaria;
       const sprite = host.actor(id, cfg?.textura ?? species);
       if (cfg) sprite.setScale(cfg.escala);
-      const monster = new Monster(id, species, sprite, tile);
+      const monster = new Monster(id, species, sprite, tile, voando);
       monsters.set(id, monster);
       gridEngine.addCharacter({
         id, sprite, startPosition: tile, speed: monster.stats.speed, // O grid-engine alinha o sprite ao tile de origem: o chefe grande é centrado e apoiado na área toda.
-        offsetX: (area.largura - 1) * tileSize / 2, offsetY: (cfg?.offsetY ?? 1) + (area.altura - 1) * tileSize,
+        offsetX: species === 'boneco-treino' ? ancoraAdriel(species).offsetX : (area.largura - 1) * tileSize / 2, offsetY: species === 'boneco-treino' ? ancoraAdriel(species).offsetY : (voando ? 10 : cfg?.offsetY ?? 1) + (area.altura - 1) * tileSize,
         tileWidth: area.largura, tileHeight: area.altura
       });
       gridEngine.turnTowards(id, Direction.DOWN);
@@ -176,6 +193,12 @@ export class WorldSceneSetup {
           approach: (target, speed) => this.approachTile(id, target, speed, gridEngine, area),
           halt: () => gridEngine.stopMovement(id),
           awaken: host.awakenMusic,
+          skillImpact: (origem, centro) => {
+            const skill = obterSkill('mago/base/2');
+            if (skill && 'efeito' in skill && skill.efeito) {
+              mostrarImpacto(scene, { skill, efeito: skill.efeito, origem, centro, espadaEmChamas: false });
+            }
+          },
           area
         });
       }
@@ -197,7 +220,8 @@ export class WorldSceneSetup {
           area
         });
       }
-      sprite.setInteractive(cfg
+      if (species === 'boneco-treino') prepararBonecoTreino(sprite);
+      else sprite.setInteractive(cfg
         ? new Phaser.Geom.Rectangle(cfg.clique.x, cfg.clique.y, cfg.clique.largura, sprite.height - cfg.clique.recuoBaixo)
         : new Phaser.Geom.Rectangle(9, 4, 46, 48), Phaser.Geom.Rectangle.Contains);
     }
@@ -207,15 +231,18 @@ export class WorldSceneSetup {
       const id = object.name;
       const shop = id === 'ferreiro' || id === 'mercador' ? id : undefined;
       if (shop) merchants.set(shop, tile);
-      const name = id === 'ferreiro' ? 'BRAM - ARMAS' : id === 'mercador' ? 'ALDA - ITENS' : 'GUARDA';
-      const sprite = host.actor(id, id === 'ferreiro' ? 'ferreiro' : 'guarda');
-      gridEngine.addCharacter({ id, sprite, startPosition: tile, offsetY: 1 });
-      sprite.play(id === 'ferreiro' ? 'ferreiro-idle' : 'guarda-idle');
+      const name = id === 'ferreiro' ? 'BRAM - F: FORJA' : id === 'mercador' ? 'ALDA - ITENS' : 'GUARDA';
+      const texturaVila = mapa === 'cidade' ? texturaNpcAdriel(id) : undefined;
+      const sprite = host.actor(id, texturaVila ?? (id === 'ferreiro' ? 'ferreiro' : 'guarda'));
+      gridEngine.addCharacter({ id, sprite, startPosition: tile, ...ancoraAdriel(id) });
+      if (texturaVila) animarNpcAdriel(sprite, texturaVila);
+      else sprite.play(id === 'ferreiro' ? 'ferreiro-idle' : 'guarda-idle');
+      if (texturaVila && !shop) continue;
       host.placeSign(tile, name, -39);
       sprite.setInteractive({ useHandCursor: true }).on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         if (host.playing() && pointer.leftButtonDown()) {
           if (shop) host.interact(shop);
-          else if (distance(gridEngine.getPosition(hero), tile) === 1) host.say('Guarda: a estrada ao norte leva à cripta.');
+          else if (distance(gridEngine.getPosition(hero), tile) === 1) host.say('Guarda: o portal verde leva à Cripta. Suba as escadas à direita do largo.');
         }
       });
     }
@@ -252,13 +279,7 @@ export class WorldSceneSetup {
       resgatarPendentes(host.progress).forEach((id, i) => host.drop(items[id], { x: base.x - 1 - i, y: base.y + 1 }));
     }
 
-    const marker = scene.add.graphics().setDepth(1510).setVisible(false);
-    for (const x of [-15, 15]) for (const y of [-15, 15]) {
-      marker.fillStyle(0x321928).fillRect(x - 2, y - 2, 5, 5);
-      marker.fillStyle(0xffad57)
-        .fillRect(Math.min(x, x - Math.sign(x) * 6), y - 1, 7, 2)
-        .fillRect(x - 1, Math.min(y, y - Math.sign(y) * 6), 2, 7);
-    }
+    const marker = scene.add.image(0, 0, 'alvo-marcado').setVisible(false);
     const camera = scene.cameras.main;
     camera.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     camera.startFollow(player, true, 1, 1, -32, -32);
@@ -315,3 +336,4 @@ export class WorldSceneSetup {
     gridEngine.moveTo(id, best.tile, limit);
   }
 }
+import { desenharChaoAdriel } from './ChaoAdriel';

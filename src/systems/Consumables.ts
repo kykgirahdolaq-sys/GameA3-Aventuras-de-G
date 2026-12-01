@@ -89,7 +89,7 @@ export function gastarDoEspaco(progress: Progress, i: number): boolean {
   return true;
 }
 
-/** Poções em combate: atalhos F1–F5, recarga própria, pilhas e veneno no herói. */
+/** Poções em combate: atalhos F1–F3, recarga própria, pilhas e veneno no herói. */
 export class Consumables {
   private livreEm = 0;
   private venenoAte = 0;

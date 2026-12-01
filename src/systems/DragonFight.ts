@@ -20,6 +20,7 @@ interface DragonArena {
   approach: (target: Tile, speed: number) => void;
   halt: () => void;
   awaken: () => void;
+  skillImpact?: (origem: Tile, alvo: Tile) => void;
   /** Área do chefe em tiles (padrão 1×1). `bossTile` é o canto superior esquerdo. */
   area?: AreaChefe;
 }
@@ -38,6 +39,8 @@ export class DragonFight {
   private turn = 0;
   private attackPhase = 1;
   private nextStep = 0;
+  private alturaDoVoo?: number;
+  private alvo?: Tile;
   phase = 1;
   active = false;
 
@@ -56,16 +59,17 @@ export class DragonFight {
       this.arena.awaken();
       announce('Varkhaz despertou. Saia dos tiles marcados!');
     }
-    if (this.phase === 1 && dragon.vida <= dragon.stats.health / 2) {
-      this.phase = 2;
-      announce('Fase 2: Varkhaz entrou em fúria!');
+    if (dragon.voandoForaDaArena) {
+      this.alturaDoVoo ??= dragon.sprite.y;
+      dragon.sprite.y = this.alturaDoVoo - Math.round(4 + 4 * Math.sin(now / 250));
     }
+    this.onDamage();
     if (this.impactAt && now >= this.impactAt) {
       this.impactAt = 0;
       this.paint(true);
-      this.clearAt = now + 330;
-      dragon.sprite.play('dragao-fire');
+      this.clearAt = now + 165;
       sound('fogo-varkhaz');
+      if (this.alvo) this.arena.skillImpact?.(bossTile(), this.alvo);
       if (this.hitTiles.has(key(tile))) damage(this.attackPhase === 2 ? dragon.stats.damage + 5 : dragon.stats.damage);
       return;
     }
@@ -78,7 +82,7 @@ export class DragonFight {
     if (this.impactAt || this.clearAt) return;
     const boss = bossTile();
     if (now < this.nextAttack) {
-      this.chase(now, tile, boss);
+      if (!dragon.voandoForaDaArena) this.chase(now, tile, boss);
       return;
     }
     // Termina o passo atual antes de anunciar o golpe, para a área marcada não andar junto.
@@ -87,6 +91,7 @@ export class DragonFight {
       return;
     }
 
+    this.alvo = { ...tile };
     this.turn++;
     this.attackPhase = this.phase;
     const ring = this.phase === 2 && this.turn % 2 === 0;
@@ -97,12 +102,26 @@ export class DragonFight {
     this.tiles = ring || claw ? tilesAoRedor(boss, area, radius) : tilesAoRedor(tile, areaUnitaria, radius);
     this.hitTiles.clear();
     for (const target of this.tiles) this.hitTiles.add(key(target));
-    this.impactAt = now + (this.phase === 2 ? 850 : 1150);
-    this.nextAttack = now + (this.phase === 2 ? 2450 : 3200);
+    const aceleracao = Math.min(1.35, 1 + (1 - dragon.vida / dragon.stats.health) * 0.35);
+    this.impactAt = now + Math.max(425, 575 / aceleracao);
+    this.nextAttack = now + Math.max(1150, 1600 / aceleracao);
     announce(ring ? 'Onda de brasas: afaste-se do dragão!'
       : claw ? 'Garras de Varkhaz: recue!' : 'Sopro de fogo: saia da área marcada!');
     this.paint(false);
     sound('aviso-varkhaz');
+  }
+
+  /** Uma transição não pode ser pulada por um único golpe. */
+  limitDamage(amount: number): number {
+    return this.phase === 1 ? Math.min(amount, Math.max(0, this.arena.dragon.vida - this.arena.dragon.stats.health / 2)) : amount;
+  }
+
+  onDamage(): void {
+    const { dragon, announce } = this.arena;
+    if (this.phase !== 1 || dragon.vida > dragon.stats.health / 2) return;
+    this.phase = 2;
+    dragon.vida += dragon.stats.health * 0.3;
+    announce('Fase 2: Varkhaz entrou em fúria!');
   }
 
   private chase(now: number, player: Tile, boss: Tile): void {

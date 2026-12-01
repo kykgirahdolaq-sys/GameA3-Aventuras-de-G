@@ -724,6 +724,27 @@
 					}
 				},
 				{
+					"filename": "mao-espada-gareth",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 512,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 512,
+						"h": 64
+					},
+					"frame": {
+						"x": 1033,
+						"y": 995,
+						"w": 512,
+						"h": 64
+					}
+				},
+				{
 					"filename": "velak-adaga-drop",
 					"rotated": false,
 					"trimmed": false,
@@ -738,8 +759,8 @@
 						"h": 48
 					},
 					"frame": {
-						"x": 1033,
-						"y": 995,
+						"x": 1551,
+						"y": 825,
 						"w": 384,
 						"h": 48
 					}
@@ -760,9 +781,30 @@
 					},
 					"frame": {
 						"x": 1033,
-						"y": 1049,
+						"y": 1065,
 						"w": 800,
 						"h": 128
+					}
+				},
+				{
+					"filename": "cavaleiro-gareth",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 576,
+						"h": 512
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 576,
+						"h": 512
+					},
+					"frame": {
+						"x": 3,
+						"y": 1219,
+						"w": 576,
+						"h": 512
 					}
 				},
 				{
@@ -780,94 +822,10 @@
 						"h": 256
 					},
 					"frame": {
-						"x": 1033,
-						"y": 1183,
+						"x": 3,
+						"y": 1737,
 						"w": 640,
 						"h": 256
-					}
-				},
-				{
-					"filename": "esqueleto",
-					"rotated": false,
-					"trimmed": false,
-					"sourceSize": {
-						"w": 1024,
-						"h": 64
-					},
-					"spriteSourceSize": {
-						"x": 0,
-						"y": 0,
-						"w": 1024,
-						"h": 64
-					},
-					"frame": {
-						"x": 3,
-						"y": 1219,
-						"w": 1024,
-						"h": 64
-					}
-				},
-				{
-					"filename": "goblin",
-					"rotated": false,
-					"trimmed": false,
-					"sourceSize": {
-						"w": 1024,
-						"h": 64
-					},
-					"spriteSourceSize": {
-						"x": 0,
-						"y": 0,
-						"w": 1024,
-						"h": 64
-					},
-					"frame": {
-						"x": 3,
-						"y": 1289,
-						"w": 1024,
-						"h": 64
-					}
-				},
-				{
-					"filename": "lobo",
-					"rotated": false,
-					"trimmed": false,
-					"sourceSize": {
-						"w": 1024,
-						"h": 64
-					},
-					"spriteSourceSize": {
-						"x": 0,
-						"y": 0,
-						"w": 1024,
-						"h": 64
-					},
-					"frame": {
-						"x": 3,
-						"y": 1359,
-						"w": 1024,
-						"h": 64
-					}
-				},
-				{
-					"filename": "orc",
-					"rotated": false,
-					"trimmed": false,
-					"sourceSize": {
-						"w": 1024,
-						"h": 64
-					},
-					"spriteSourceSize": {
-						"x": 0,
-						"y": 0,
-						"w": 1024,
-						"h": 64
-					},
-					"frame": {
-						"x": 3,
-						"y": 1429,
-						"w": 1024,
-						"h": 64
 					}
 				},
 				{
@@ -885,8 +843,8 @@
 						"h": 256
 					},
 					"frame": {
-						"x": 3,
-						"y": 1499,
+						"x": 585,
+						"y": 1219,
 						"w": 640,
 						"h": 256
 					}
@@ -906,10 +864,73 @@
 						"h": 256
 					},
 					"frame": {
-						"x": 3,
-						"y": 1761,
+						"x": 1231,
+						"y": 1219,
 						"w": 640,
 						"h": 256
+					}
+				},
+				{
+					"filename": "esqueleto",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 585,
+						"y": 1481,
+						"w": 1024,
+						"h": 64
+					}
+				},
+				{
+					"filename": "goblin",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 585,
+						"y": 1551,
+						"w": 1024,
+						"h": 64
+					}
+				},
+				{
+					"filename": "lobo",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 585,
+						"y": 1621,
+						"w": 1024,
+						"h": 64
 					}
 				},
 				{
@@ -928,9 +949,30 @@
 					},
 					"frame": {
 						"x": 649,
-						"y": 1499,
+						"y": 1691,
 						"w": 640,
 						"h": 256
+					}
+				},
+				{
+					"filename": "orc",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 1024,
+						"h": 64
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 1024,
+						"h": 64
+					},
+					"frame": {
+						"x": 649,
+						"y": 1953,
+						"w": 1024,
+						"h": 64
 					}
 				},
 				{
@@ -948,50 +990,8 @@
 						"h": 256
 					},
 					"frame": {
-						"x": 649,
-						"y": 1761,
-						"w": 640,
-						"h": 256
-					}
-				},
-				{
-					"filename": "mao-brasa",
-					"rotated": false,
-					"trimmed": false,
-					"sourceSize": {
-						"w": 640,
-						"h": 256
-					},
-					"spriteSourceSize": {
-						"x": 0,
-						"y": 0,
-						"w": 640,
-						"h": 256
-					},
-					"frame": {
 						"x": 1295,
-						"y": 1761,
-						"w": 640,
-						"h": 256
-					}
-				},
-				{
-					"filename": "mao-cimitarra",
-					"rotated": false,
-					"trimmed": false,
-					"sourceSize": {
-						"w": 640,
-						"h": 256
-					},
-					"spriteSourceSize": {
-						"x": 0,
-						"y": 0,
-						"w": 640,
-						"h": 256
-					},
-					"frame": {
-						"x": 1295,
-						"y": 1445,
+						"y": 1691,
 						"w": 640,
 						"h": 256
 					}
@@ -1003,7 +1003,7 @@
 			"format": "RGBA8888",
 			"size": {
 				"w": 1938,
-				"h": 1520
+				"h": 2044
 			},
 			"scale": 1,
 			"frames": [
@@ -1029,7 +1029,7 @@
 					}
 				},
 				{
-					"filename": "mao-espada-cavaleiro",
+					"filename": "mao-brasa",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -1092,7 +1092,7 @@
 					}
 				},
 				{
-					"filename": "mao-espada-dentada",
+					"filename": "mao-cimitarra",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -1113,7 +1113,7 @@
 					}
 				},
 				{
-					"filename": "mao-espada-enferrujada",
+					"filename": "mao-espada-cavaleiro",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -1134,7 +1134,7 @@
 					}
 				},
 				{
-					"filename": "mao-espada-fogo-dourado",
+					"filename": "mao-espada-dentada",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -1155,7 +1155,7 @@
 					}
 				},
 				{
-					"filename": "mao-espada-longa",
+					"filename": "mao-espada-enferrujada",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -1176,7 +1176,7 @@
 					}
 				},
 				{
-					"filename": "mao-espada-madeira",
+					"filename": "mao-espada-fogo-dourado",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -1197,7 +1197,7 @@
 					}
 				},
 				{
-					"filename": "mao-espada-sombras",
+					"filename": "mao-espada-longa",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -1218,7 +1218,7 @@
 					}
 				},
 				{
-					"filename": "mao-espada",
+					"filename": "mao-espada-madeira",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -1239,7 +1239,7 @@
 					}
 				},
 				{
-					"filename": "mao-flamberge",
+					"filename": "mao-espada-sombras",
 					"rotated": false,
 					"trimmed": false,
 					"sourceSize": {
@@ -1254,6 +1254,48 @@
 					},
 					"frame": {
 						"x": 649,
+						"y": 789,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-espada",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 3,
+						"y": 999,
+						"w": 640,
+						"h": 256
+					}
+				},
+				{
+					"filename": "mao-flamberge",
+					"rotated": false,
+					"trimmed": false,
+					"sourceSize": {
+						"w": 640,
+						"h": 256
+					},
+					"spriteSourceSize": {
+						"x": 0,
+						"y": 0,
+						"w": 640,
+						"h": 256
+					},
+					"frame": {
+						"x": 1295,
 						"y": 789,
 						"w": 640,
 						"h": 256
@@ -1275,7 +1317,7 @@
 					},
 					"frame": {
 						"x": 3,
-						"y": 999,
+						"y": 1261,
 						"w": 640,
 						"h": 256
 					}
@@ -1295,8 +1337,8 @@
 						"h": 256
 					},
 					"frame": {
-						"x": 1295,
-						"y": 789,
+						"x": 3,
+						"y": 1523,
 						"w": 640,
 						"h": 256
 					}
@@ -1317,7 +1359,7 @@
 					},
 					"frame": {
 						"x": 3,
-						"y": 1261,
+						"y": 1785,
 						"w": 640,
 						"h": 256
 					}

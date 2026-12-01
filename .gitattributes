@@ -1,1 +1,3 @@
 .githooks/* text eol=lf
+Instalar-Rapido.cmd text eol=crlf
+Atualizar-App.cmd text eol=crlf

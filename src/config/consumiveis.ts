@@ -3,8 +3,8 @@
 export const consumiveis = {
   /** Máximo de unidades em um espaço da mochila. */
   pilhaMax: 20,
-  /** Quantidade de atalhos da barra de poções (F1–F5). */
-  atalhos: 5,
+  /** Quantidade de atalhos da barra de poções (F1–F3). */
+  atalhos: 3,
   /** Recarga própria das poções (separada da recarga de ataque), em ms. */
   recargaMs: 1500,
   /** Veneno no herói: dano por pulso (ignora defesa), intervalo e duração total, em ms. */

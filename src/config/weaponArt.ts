@@ -1,9 +1,12 @@
+import { ehArmaDeChefe } from './arenas';
 import { Direction } from 'grid-engine';
 import dados from './armas-visuais.json';
+import { garethSkin } from './gareth';
+import { espadaForjavel } from './forja';
 
 export type WeaponArtId = keyof typeof dados.armas;
 export const weaponArt = dados.armas;
-export const localHeroSkin = 'cavaleiro-sem-arma';
+export const localHeroSkin = garethSkin;
 
 const rows: Partial<Record<Direction, number>> = {
   [Direction.DOWN]: 0, [Direction.LEFT]: 1, [Direction.RIGHT]: 2, [Direction.UP]: 3
@@ -14,6 +17,8 @@ export function directionRow(direction: Direction): number {
 }
 
 export function visualWeapon(id?: string): WeaponArtId | undefined {
+  if (ehArmaDeChefe(id)) return 'espada';
+  if (id === espadaForjavel) return 'espada';
   return id && Object.hasOwn(weaponArt, id) ? id as WeaponArtId : undefined;
 }
 

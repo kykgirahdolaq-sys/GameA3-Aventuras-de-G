@@ -1,78 +1,22 @@
-// Smoke automático: sobe o dev server, entra no modo dev, troca de mapa pelo painel F8
+// Smoke automático: abre o jogo UMA vez (scripts/jogo-teste.mjs), entra no modo dev, troca de mapa pelo painel F8
 // e falha (exit 1) em qualquer erro de página ou console.error.
-// Uso: npm run smoke   (porta: SMOKE_PORT, padrão 5199)
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+// Uso: npm run smoke   (porta: SMOKE_PORT, padrão 5199 na pasta principal e uma por área; servidor já ligado é reaproveitado)
+// Limite: SMOKE_LIMITE_S (padrão 180 s; leva ~60 s). Passou do limite = fecha tudo e sai com código 3, sem travar.
+// Nunca rode o smoke várias vezes seguidas "para ver se falha de novo": o `checar` já tenta uma 2ª vez sozinho.
 import { join } from 'node:path';
-import { chromium } from 'playwright';
+import { abrirJogo, ate, clicar, irPara, salaDoChefe, vigiar } from './jogo-teste.mjs';
 import { testarAndarHeroi } from './smoke-andar-heroi.mjs';
 
-const PORT = Number(process.env.SMOKE_PORT || 5199);
-const URL = `http://localhost:${PORT}/`;
-const shotDir = mkdtempSync(join(tmpdir(), 'smoke-aventuras-'));
-
-async function esperarServidor(timeoutMs = 60000) {
-  const inicio = Date.now();
-  while (Date.now() - inicio < timeoutMs) {
-    try {
-      const r = await fetch(URL);
-      if (r.ok) return;
-    } catch { /* ainda subindo */ }
-    await new Promise(r => setTimeout(r, 500));
-  }
-  throw new Error(`dev server não respondeu em ${timeoutMs} ms`);
-}
-
-async function abrirNavegador() {
-  for (const channel of ['chromium', 'chrome', 'msedge']) {
-    try {
-      return await chromium.launch(channel === 'chromium' ? { headless: true } : { channel, headless: true });
-    } catch { /* tenta o próximo */ }
-  }
-  throw new Error('nenhum navegador disponível (instale com: npx playwright install chromium)');
-}
+vigiar(Number(process.env.SMOKE_LIMITE_S || 180), 'SMOKE');
 
 const erros = [];
-// Esperas por condição (a máquina ocupada faz os sleeps fixos falharem).
-// Coordenadas legadas (zoom 2x em 1280x720, com faixa); o jogo agora preenche com FIT (2,667x, sem faixa).
-const clicar = (page, x, y) => page.mouse.click(Math.round((x - 160) / 2 * 8 / 3), Math.round((y - 90) / 2 * 8 / 3));
-const ate = (page, fn, arg, ms = 20000) => page.waitForFunction(fn, arg, { timeout: ms });
-async function irPara(page, mapa, x) {
-  await page.keyboard.press('F8');
-  await page.waitForTimeout(800);
-  await clicar(page, x, 330);
-  await ate(page, m => window.__devMapa === m, mapa);
-  await page.waitForTimeout(1500);
-}
-async function salaDoChefe(page) {
-  await page.keyboard.press('F8');
-  await page.waitForTimeout(800);
-  await clicar(page, 423, 435);
-}
-
-const dev = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort'], {
-  cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'],
-});
+let jogo;
+let shotDir = '(sem capturas)';
 let devSaida = '';
-dev.stdout.on('data', d => { devSaida += d; });
-dev.stderr.on('data', d => { devSaida += d; });
-
-let browser;
 try {
-  await esperarServidor();
-  browser = await abrirNavegador();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  page.on('pageerror', e => erros.push(`pageerror: ${e.message}${process.env.SMOKE_STACK ? ' ' + e.stack : ''}`));
-  page.on('console', m => { if (m.type() === 'error') erros.push(`console.error: ${m.text()}`); });
-
-  await page.goto(URL, { waitUntil: 'load' });
-  await ate(page, () => window.__jogoPronto === true, undefined, 30000);
-  await page.waitForTimeout(800);
-  // Menu (canvas): botão "Modo dev" fica em (555, 505) no viewport 1280x720
-  await clicar(page, 555, 505);
-  await ate(page, () => window.__devMapa !== undefined, undefined, 30000);
-  await page.waitForTimeout(1500);
+  jogo = await abrirJogo({ prefixo: 'smoke-aventuras-', erros });
+  const { page } = jogo;
+  shotDir = jogo.shotDir;
   await page.screenshot({ path: join(shotDir, '01-modo-dev.png') });
 
   // F8 abre o painel; "Cripta" fica em (555, 330)
@@ -104,10 +48,10 @@ try {
   await ate(page, () => window.__devArena?.mapa === 'ruinas');
   const espera = (rotulo, fn, arg, ms) => ate(page, fn, arg, ms).then(() => true, () => { erros.push(`Cripta ${rotulo}: tempo esgotado`); return false; });
   // (b) passagem bloqueada com monstros vivos; abre ao matar o último.
-  const ini = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fase: window.__devArena.fase() }));
-  if (ini.vivos <= 0 || ini.aberta || ini.fase !== 'monstros') erros.push(`Cripta (b): esperava monstros vivos e passagem fechada, veio ${JSON.stringify(ini)}`);
+  const ini = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fogo: window.__devArena.paredeFogoVisivel(), fase: window.__devArena.fase() }));
+  if (ini.vivos <= 0 || ini.aberta || !ini.fogo || ini.fase !== 'monstros') erros.push(`Cripta (b): esperava monstros vivos e passagem fechada, veio ${JSON.stringify(ini)}`);
   await page.evaluate(() => window.__devArena.matarMonstros());
-  await espera('(b) passagem abre', () => window.__devArena.passagemAberta() && window.__devArena.fase() === 'passagem-aberta');
+  await espera('(b) passagem abre', () => window.__devArena.passagemAberta() && !window.__devArena.paredeFogoVisivel() && window.__devArena.fase() === 'passagem-aberta');
   const vivosDepois = await page.evaluate(() => window.__devArena.monstrosVivos());
   if (vivosDepois !== 0) erros.push(`Cripta (b): sobraram ${vivosDepois} monstros`);
   // (a) pelo portal real: o herói caminha da entrada, atravessa a passagem e entra na sala; câmera vai ao chefe e volta.
@@ -125,8 +69,8 @@ try {
   await page.waitForTimeout(1200);
   await page.evaluate(() => window.__devJogo.portalDaPraca(1));
   await espera('(c) reentra na Cripta', () => window.__devMapa === 'ruinas' && window.__devArena?.mapa === 'ruinas');
-  const re = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fase: window.__devArena.fase(), chefe: window.__devArena.estado().chefeVivo }));
-  if (re.vivos <= 0 || re.aberta || re.fase !== 'monstros' || !re.chefe) erros.push(`Cripta (c): arena não reiniciou, veio ${JSON.stringify(re)}`);
+  const re = await page.evaluate(() => ({ vivos: window.__devArena.monstrosVivos(), aberta: window.__devArena.passagemAberta(), fogo: window.__devArena.paredeFogoVisivel(), fase: window.__devArena.fase(), chefe: window.__devArena.estado().chefeVivo }));
+  if (re.vivos <= 0 || re.aberta || !re.fogo || re.fase !== 'monstros' || !re.chefe) erros.push(`Cripta (c): arena não reiniciou, veio ${JSON.stringify(re)}`);
   await page.waitForTimeout(1500);
   await salaDoChefe(page);
   await ate(page, () => { const e = window.__devArena?.estado(); return e?.fase === 'luta' && e.chefeVivo && !e.invulneravel && e.sprite; }).catch(() => {});
@@ -144,7 +88,10 @@ try {
   }
   await page.screenshot({ path: join(shotDir, '08-cripta-vitoria.png') });
   await page.evaluate(() => window.__devArena?.irAoPortal());
-  await page.waitForTimeout(3500);
+  await espera('portal de volta exibe Vila de Adriel', () => {
+    const entrada = window.__phaserGame.scene.getScene('UI').entrada;
+    return window.__devMapa === 'cidade' && entrada?.texture.key === 'entrada-cidade' && entrada.alpha >= 0.85;
+  });
   await page.screenshot({ path: join(shotDir, '09-volta-vila.png') });
   await page.keyboard.press('F8');
   await page.waitForTimeout(400);
@@ -152,9 +99,9 @@ try {
   await page.waitForTimeout(400);
 } catch (e) {
   erros.push(`falha no smoke: ${e.message}`);
+  devSaida = e.devSaida || '';
 } finally {
-  if (browser) await browser.close();
-  dev.kill();
+  if (jogo) { devSaida = jogo.devSaida(); await jogo.fechar(); }
 }
 
 console.log(`capturas: ${shotDir}`);

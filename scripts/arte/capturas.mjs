@@ -35,7 +35,7 @@ try {
   const foto = async (nome, ms = 300) => {
     await page.clock.runFor(ms);
     if (filtro && !filtro.split(',').includes(nome)) return;
-    await page.locator('canvas').screenshot({ path: fileURLToPath(new URL(`${nome}.png`, pasta)) });
+    await page.locator('#game > canvas').screenshot({ path: fileURLToPath(new URL(`${nome}.png`, pasta)) });
   };
   const rodar = (method, ...args) => page.evaluate(({ method, args }) => {
     const [scene, ...caminho] = method.split('.');

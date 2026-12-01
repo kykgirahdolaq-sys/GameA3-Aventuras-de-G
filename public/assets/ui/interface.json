@@ -1,0 +1,524 @@
+{
+  "frames": {
+    "painel-metal": {
+      "frame": {
+        "x": 0,
+        "y": 380,
+        "w": 402,
+        "h": 398
+      },
+      "sourceSize": {
+        "w": 402,
+        "h": 398
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 402,
+        "h": 398
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "heroi-inventario": {
+      "frame": {
+        "x": 490,
+        "y": 395,
+        "w": 204,
+        "h": 372
+      },
+      "sourceSize": {
+        "w": 204,
+        "h": 372
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 204,
+        "h": 372
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "retrato-hud": {
+      "frame": {
+        "x": 19,
+        "y": 76,
+        "w": 120,
+        "h": 158
+      },
+      "sourceSize": {
+        "w": 120,
+        "h": 158
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 120,
+        "h": 158
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "moedas-hud": {
+      "frame": {
+        "x": 16,
+        "y": 251,
+        "w": 45,
+        "h": 32
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 32
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "slot-pocao": {
+      "frame": {
+        "x": 418,
+        "y": 119,
+        "w": 78,
+        "h": 93
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 93
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 78,
+        "h": 93
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "skill-0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "skill-1": {
+      "frame": {
+        "x": 66,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "skill-2": {
+      "frame": {
+        "x": 132,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "skill-3": {
+      "frame": {
+        "x": 198,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "skill-4": {
+      "frame": {
+        "x": 264,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "skill-5": {
+      "frame": {
+        "x": 330,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "recurso-0": {
+      "frame": {
+        "x": 396,
+        "y": 0,
+        "w": 216,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "recurso-1": {
+      "frame": {
+        "x": 614,
+        "y": 0,
+        "w": 216,
+        "h": 18
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 18
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 18
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "barra": {
+      "frame": {
+        "x": 0,
+        "y": 66,
+        "w": 960,
+        "h": 174
+      },
+      "sourceSize": {
+        "w": 960,
+        "h": 174
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 960,
+        "h": 174
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "ouro": {
+      "frame": {
+        "x": 0,
+        "y": 242,
+        "w": 148,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 148,
+        "h": 50
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 148,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "aro": {
+      "frame": {
+        "x": 150,
+        "y": 242,
+        "w": 136,
+        "h": 136
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 136
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 136
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "pocao-vida-pequena": {
+      "frame": {
+        "x": 288,
+        "y": 242,
+        "w": 52,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "pocao-mana": {
+      "frame": {
+        "x": 342,
+        "y": 242,
+        "w": 52,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "antidoto": {
+      "frame": {
+        "x": 396,
+        "y": 242,
+        "w": 52,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "espada": {
+      "frame": {
+        "x": 450,
+        "y": 242,
+        "w": 52,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "botas": {
+      "frame": {
+        "x": 504,
+        "y": 242,
+        "w": 52,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "escudo": {
+      "frame": {
+        "x": 558,
+        "y": 242,
+        "w": 52,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "elmo": {
+      "frame": {
+        "x": 612,
+        "y": 242,
+        "w": 52,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "cota": {
+      "frame": {
+        "x": 666,
+        "y": 242,
+        "w": 52,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "calcas": {
+      "frame": {
+        "x": 720,
+        "y": 242,
+        "w": 52,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 52
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false
+    },
+    "inventario": {
+      "frame": {
+        "x": 0,
+        "y": 380,
+        "w": 800,
+        "h": 398
+      },
+      "sourceSize": {
+        "w": 800,
+        "h": 398
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 800,
+        "h": 398
+      },
+      "rotated": false,
+      "trimmed": false
+    }
+  }
+}

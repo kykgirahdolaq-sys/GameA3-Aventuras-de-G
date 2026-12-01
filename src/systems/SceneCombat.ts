@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { CombatCue } from './CombatAudio';
+import { reagirAoGolpe } from '../entities/BonecoTreino';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from '../systems/progress';
 import type { Item } from '../config/items';
@@ -49,10 +50,10 @@ export interface SceneCombatHost {
     defeat(): void;
   };
   dragon?: Monster;
-  dragonFight?: { active: boolean; clear(): void };
+  dragonFight?: { active: boolean; clear(): void; limitDamage?(amount: number): number; onDamage?(): void };
   varkhazMusic?: { stop(volume: number): void };
   velakMusic?: { stop(volume: number): void };
-  sceneAudio: { playCombat(cue: CombatCue, detune?: number, pan?: number): void };
+  sceneAudio: { playCombat(cue: CombatCue, detune?: number, pan?: number): void; stopCue?(cue: CombatCue): void };
   hurtPlayer(amount: number): void;
   isBoss(monster: Monster): boolean;
   selectTarget(monster?: Monster): void;
@@ -72,7 +73,7 @@ export interface SceneCombatHost {
   items: Record<string, Item>;
   visual: Record<string, { shake: number }>;
   swordLoot: [string, number][];
-  stock: (shopId: string) => Item[];
+  soltarEspadaForjavel?(tile: Tile): boolean;
   /** Arena da cena: recebe a morte de monstros comuns e do chefe (recompensa e vitória). */
   arena?: {
     monstroMorreu(): void;
@@ -80,6 +81,7 @@ export interface SceneCombatHost {
     chefeMorreu(tile: Tile, sprite: Phaser.GameObjects.Sprite): void;
     /** Chefe ainda entrando em cena: não recebe dano. */
     readonly chefeInvulneravel: boolean;
+    armaEmFalta?(): string | undefined;
   };
 }
 
@@ -87,17 +89,30 @@ export interface SceneCombatHost {
 export class SceneCombat {
   constructor(private readonly host: SceneCombatHost) {}
 
-  damageMonster(monster: Monster, amount: number, cue: CombatCue = 'impacto-fisico'): void {
+  damageMonster(monster: Monster, amount: number, cue: CombatCue = 'impacto-fisico'): number {
     const { host } = this;
-    if (host.isBoss(monster) && host.arena?.chefeInvulneravel) return;
+    if (host.isBoss(monster)) {
+      if (host.arena?.chefeInvulneravel) return 0;
+      const exigida = host.arena?.armaEmFalta?.();
+      if (exigida) {
+        host.say(`Equipe ${host.items[exigida].nome} para ferir este chefe.`);
+        return 0;
+      }
+    }
     const finalFight = monster === host.velak ? host.velakFight : undefined;
     amount = finalFight?.limitDamage(amount) ?? amount;
-    if (amount <= 0) return;
-    monster.vida -= amount;
+    if (monster === host.dragon) amount = host.dragonFight?.limitDamage?.(amount) ?? amount;
+    if (amount <= 0) return 0;
+    const treino = monster.species === 'boneco-treino';
+    const infligido = treino ? amount : Math.min(amount, monster.vida);
+    if (!treino) monster.vida -= amount;
+    if (monster === host.dragon) host.dragonFight?.onDamage?.();
     host.sceneAudio.playCombat(cue);
     host.float(monster.sprite, `-${amount}`, 0xffdc94);
     host.hitSparks(monster.sprite, 0xffd88e);
-    if (amount >= 12) {
+    if (treino) {
+      reagirAoGolpe(monster.sprite);
+    } else if (amount >= 12) {
       if (host.visual[host.progress.mapa]?.shake) {
         host.shakeCamera(90, host.visual[host.progress.mapa].shake);
       }
@@ -110,10 +125,14 @@ export class SceneCombat {
       }
     }
     host.say(`Você causou ${amount} de dano.`);
-    host.pose(monster.id, 'hurt', 210);
+    if (!treino) host.pose(monster.id, 'hurt', 210);
     finalFight?.onDamage(host.playTime);
-    if (monster.vida > 0) return;
-    host.sceneAudio.playCombat(host.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
+    if (monster.vida > 0) return infligido;
+    if (monster.species === 'troll-chefe') {
+      host.sceneAudio.stopCue?.('ataque-grakkar');
+      host.sceneAudio.stopCue?.('rugido-grakkar');
+    }
+    host.sceneAudio.playCombat(monster === host.dragon ? 'morte-varkhaz' : monster.species === 'troll-chefe' ? 'morte-grakkar' : host.isBoss(monster) ? 'derrota-chefe' : 'queda-inimigo');
 
     const tile = host.gridEngine.getPosition(monster.id);
     host.gridEngine.removeCharacter(monster.id);
@@ -151,6 +170,7 @@ export class SceneCombat {
       host.arena?.monstroMorreu();
     }
     host.save();
+    return infligido;
   }
 
   /** XP, ouro e loot aleatório de um monstro comum. */
@@ -159,24 +179,12 @@ export class SceneCombat {
     host.progress.ouro += monster.stats.gold;
     host.say(`Você ganhou ${monster.stats.xp} de XP e ${monster.stats.gold} moedas.`);
     for (const nivel of ganharXp(host.progress, monster.stats.xp)) host.say(`Você chegou ao nível ${nivel}!`);
-    if (Math.random() < 0.06) {
-      host.drop(this.rareSword(), tile);
-    } else if (Math.random() < consumiveis.chanceDrop) {
+    if (Math.random() < consumiveis.chanceDrop) {
       host.drop(host.items[sortearConsumivel()], tile);
     } else if (Math.random() < 0.65) {
-      const loot = host.stock('mercador').filter(item => item.tipo !== 'consumivel');
-      host.drop(loot[Math.floor(Math.random() * loot.length)], tile);
+      const loot = Object.values(host.items).filter(item => item.tipo !== 'consumivel' && item.tipo !== 'arma');
+      if (loot.length) host.drop(loot[Math.floor(Math.random() * loot.length)], tile);
     }
   }
 
-  /** Sorteia uma espada rara pelos pesos de swordLoot. */
-  rareSword(): Item {
-    const { host } = this;
-    let roll = Math.random() * host.swordLoot.reduce((sum: number, [, weight]: [string, number]) => sum + weight, 0);
-    for (const [id, weight] of host.swordLoot) {
-      roll -= weight;
-      if (roll < 0) return host.items[id];
-    }
-    return host.items[host.swordLoot[0][0] as keyof typeof host.items];
-  }
 }

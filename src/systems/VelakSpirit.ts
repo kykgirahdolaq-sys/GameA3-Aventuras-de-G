@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import { chefes } from '../config/chefes';
+import { leituraDe, registrarCorpo } from './ChefeCorpo';
+import { corpoDoDragaoDeVelak } from '../config/chefeCorpo';
 
 /**
  * Corpo caído do dragão e o cordão espiritual que prende o espírito de Velak a ele.
@@ -11,8 +14,10 @@ import Phaser from 'phaser';
 const corpseFrames = ['velak-cadaver', 'velak-cadaver-brilho'] as const;
 // O recorte do dragão deitado e onde ele fica no quadro final da transformação (quadro 4,
 // em que o corpo aparece espelhado em relação ao quadro 0).
-const corpseCrop = { y: 0, height: 62 };
-const corpseOffsetY = 50;
+const corpseCrop = { y: 0, height: corpoDoDragaoDeVelak.recorteAltura };
+// O corpo tem a escala do dragão em luta (antes ficava em 1 e parecia encolher).
+const corpseScale = chefes.velak.escala;
+const corpseOffsetY = corpoDoDragaoDeVelak.deslocamentoY;
 // Rachadura acesa no peito do dragão (onde o cordão nasce) e cauda do espírito (onde chega).
 const corpseAnchor = { x: 78, y: 24 };
 const spiritAnchor = { x: 79, y: 98 };
@@ -39,12 +44,15 @@ export class VelakSpirit {
 
   constructor(private readonly scene: Phaser.Scene, private readonly spirit: Phaser.GameObjects.Sprite) {
     registerVelakCorpseFrames(scene);
-    const x = spirit.x;
-    const y = spirit.y + corpseOffsetY;
-    const depth = Math.round(y + corpseCrop.height);
+    // Canto do quadro do sprite (160x128 na escala de luta): o corpo nasce exatamente sobre o dragão deitado do quadro final.
+    const x = spirit.x - spirit.originX * spirit.width * spirit.scaleX;
+    const y = spirit.y - spirit.originY * spirit.height * spirit.scaleY + corpseOffsetY * corpseScale;
+    const depth = Math.round(y + corpseCrop.height * corpseScale) - 1;
     this.corpse = scene.add.image(x, y, 'velak-despertar', corpseFrames[0]).setOrigin(0).setFlipX(true)
-      .setDepth(depth);
+      .setScale(corpseScale).setDepth(depth);
+    registrarCorpo(scene, 'velak', () => leituraDe('velak', this.corpse));
     this.cracks = scene.add.image(x, y, 'velak-despertar', corpseFrames[1]).setOrigin(0).setFlipX(true)
+      .setScale(corpseScale)
       .setDepth(depth + 0.01)
       .setAlpha(0);
     // As rachaduras do peito pulsam no ritmo do cordão: o corpo ainda alimenta o espírito.
@@ -57,23 +65,25 @@ export class VelakSpirit {
     this.draw();
   }
 
-  /** Quando Velak morre de vez: o cordão se rompe e o corpo do dragão se desfaz. */
+  /** Quando Velak morre de vez: o cordão se rompe, mas o corpo do dragão FICA no chão (some só ao sair da arena). */
   release(): void {
     if (this.released) return;
     this.released = true;
     const scene = this.scene;
     scene.tweens.add({ targets: this.cord, alpha: 0, duration: 520, ease: 'Cubic.In' });
     scene.tweens.killTweensOf(this.cracks);
-    scene.tweens.add({ targets: this.cracks, alpha: 1, duration: 260, yoyo: true });
-    scene.tweens.add({ targets: [this.corpse, this.cracks], alpha: 0, delay: 650, duration: 900,
-      onComplete: () => this.destroy() });
+    // As rachaduras se apagam devagar: o corpo fica inerte, no chão.
+    scene.tweens.add({ targets: this.cracks, alpha: 1, duration: 260, yoyo: true,
+      onComplete: () => scene.tweens.add({ targets: this.cracks, alpha: 0.12, duration: 600 }) });
+    scene.events.off(Phaser.Scenes.Events.UPDATE, this.tick);
+    scene.time.delayedCall(560, () => { if (this.cord.active) this.cord.clear(); });
     for (let index = 0; index < 14; index++) {
-      const x = this.corpse.x + 40 + ((index * 37) % 84);
-      const y = this.corpse.y + 18 + ((index * 23) % 34);
+      const x = this.corpse.x + (40 + ((index * 37) % 84)) * corpseScale;
+      const y = this.corpse.y + (18 + ((index * 23) % 34)) * corpseScale;
       const mote = scene.add.rectangle(x, y, index % 3 ? 1 : 2, 2, index % 2 ? core : glow)
         .setDepth(this.corpse.depth + 1).setAlpha(0);
       scene.tweens.add({ targets: mote, alpha: { from: 0.9, to: 0 }, y: y - 14 - (index % 4) * 4,
-        delay: 650 + index * 45, duration: 700, onComplete: () => mote.destroy() });
+        delay: index * 45, duration: 700, onComplete: () => mote.destroy() });
     }
   }
 
@@ -90,8 +100,10 @@ export class VelakSpirit {
     const g = this.cord.clear();
     if (!this.spirit.active) return;
     const time = this.scene.time.now - this.started;
-    const ax = this.corpse.x + corpseAnchor.x, ay = this.corpse.y + corpseAnchor.y;
-    const bx = this.spirit.x + spiritAnchor.x, by = this.spirit.y + spiritAnchor.y + Math.sin(time / 260) * 1.5;
+    const ax = this.corpse.x + corpseAnchor.x * corpseScale, ay = this.corpse.y + corpseAnchor.y * corpseScale;
+    const sx = this.spirit.x - this.spirit.originX * this.spirit.width * this.spirit.scaleX;
+    const sy = this.spirit.y - this.spirit.originY * this.spirit.height * this.spirit.scaleY;
+    const bx = sx + spiritAnchor.x * this.spirit.scaleX, by = sy + spiritAnchor.y * this.spirit.scaleY + Math.sin(time / 260) * 1.5;
     const dx = bx - ax, dy = by - ay;
     const length = Math.hypot(dx, dy);
     if (length < 4) return;

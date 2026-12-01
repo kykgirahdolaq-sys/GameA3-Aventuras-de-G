@@ -34,7 +34,7 @@ try {
   await esperado(480, 270);
   await page.setViewportSize({ width: 1093, height: 687 });
   await esperado(960, 540);
-  const canvas = await page.locator('canvas').boundingBox();
+  const canvas = await page.locator('#game > canvas').boundingBox();
   const botao = async (x, y) => {
     await page.mouse.move(canvas.x + x * 2, canvas.y + y * 2);
     await page.mouse.down();

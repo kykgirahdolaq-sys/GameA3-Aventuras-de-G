@@ -1,15 +1,13 @@
 import type { BossId } from './chefes';
 import type { MapId } from './world';
 
+export type ArmaDeChefe = 'lamento-floresta' | 'chama-abismo' | 'adaga-sonho';
+
 export type ArenaId = 'cripta' | 'pico' | 'covil';
 
 export interface ArenaReward {
   ouro: number;
   xp: number;
-  /** Item dado só na primeira vitória (vai direto para a mochila). */
-  itemPrimeiraVez?: string;
-  /** Itens extras da primeira vitória: caem no chão ao lado do portal de volta. */
-  itensNoChao?: string[];
 }
 
 export interface ArenaConfig {
@@ -19,22 +17,26 @@ export interface ArenaConfig {
   nome: string;
   mapa: MapId;
   chefe: BossId;
+  drop: ArmaDeChefe;
+  exige?: ArmaDeChefe;
   recompensa: ArenaReward;
   /** Chave de áudio; se faltar, usa a trilha do mapa. */
   musica?: string;
 }
 
 export const arenas: readonly ArenaConfig[] = [
-  { id: 'cripta', ordem: 1, nome: 'Cripta', mapa: 'ruinas', chefe: 'troll-chefe', recompensa: { ouro: 80, xp: 100, itemPrimeiraVez: 'alabarda' } },
-  { id: 'pico', ordem: 2, nome: 'Pico das Cinzas', mapa: 'cume', chefe: 'dragao', recompensa: { ouro: 120, xp: 150, itemPrimeiraVez: 'brasa', itensNoChao: ['espada-fogo-dourado'] } },
-  { id: 'covil', ordem: 3, nome: 'Covil do Sonho', mapa: 'sonho', chefe: 'velak', recompensa: { ouro: 350, xp: 330, itemPrimeiraVez: 'adaga-sonho' } }
+  { id: 'cripta', ordem: 1, nome: 'Cripta', mapa: 'ruinas', chefe: 'troll-chefe', drop: 'lamento-floresta', recompensa: { ouro: 80, xp: 100 } },
+  { id: 'pico', ordem: 2, nome: 'Pico das Cinzas', mapa: 'cume', chefe: 'dragao', drop: 'chama-abismo', exige: 'lamento-floresta', recompensa: { ouro: 120, xp: 150 } },
+  { id: 'covil', ordem: 3, nome: 'Templo dos Sonhos', mapa: 'sonho', chefe: 'velak', drop: 'adaga-sonho', exige: 'chama-abismo', recompensa: { ouro: 350, xp: 330 } }
 ];
+
+export const ehArmaDeChefe = (id: unknown): id is ArmaDeChefe => arenas.some(arena => arena.drop === id);
 
 export const totalPortais = 12;
 
 export interface PortalDaPraca { ordem: number; arena?: ArenaId; rotulo: string }
 
-/** Os 12 lugares da praça: arena ativa ou "em breve". */
+/** Arenas da praça e espaços reservados no mapa geral. */
 export const portaisDaPraca: readonly PortalDaPraca[] = Array.from({ length: totalPortais }, (_, i) => {
   const ordem = i + 1;
   const arena = arenas.find(item => item.ordem === ordem);

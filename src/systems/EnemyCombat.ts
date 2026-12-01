@@ -2,7 +2,8 @@ import { directionFromPos, type Direction } from 'grid-engine';
 import type { Monster } from '../entities/Monster';
 import type { Tile } from './progress';
 import type { CombatCue } from './CombatAudio';
-import { areaUnitaria, distanciaAoChefe, origensColadas, tilesDoChefe, type AreaChefe } from './bossFootprint';
+import { obterSkill } from '../config/skillTree';
+import { areaUnitaria, distanciaAoChefe, origensColadas, tileMaisProximo, tilesDoChefe, type AreaChefe } from './bossFootprint';
 
 export interface EnemyPath {
   path: unknown[];
@@ -19,12 +20,14 @@ export interface EnemyCombatHost {
   move(monster: Monster, direction: Direction): void;
   turnTowards(monster: Monster, direction: Direction): void;
   pose(monster: Monster, name: string, duration: number): void;
+  habilidade?(monster: Monster, origem: Tile, alvo: Tile): void;
   hurtPlayer(damage: number): void;
   /** Opcional: chamado depois que o golpe do monstro acerta o herói (veneno etc.). */
   heroHit?(monster: Monster): void;
   playCombat(cue: CombatCue): void;
   hasMonster(monster: Monster): boolean;
   transitioning(): boolean;
+  heroHidden?(monster: Monster): boolean;
   warning(tile: Tile): { destroy(): void };
   schedule(delay: number, callback: () => void): { remove(): void };
   randomDirection(): Direction;
@@ -34,6 +37,10 @@ export interface EnemyCombatHost {
   /** Multiplicadores da fase atual do chefe (dano e velocidade de ataque). */
   multOf?(monster: Monster): { dano: number; velocidade: number };
 }
+
+const golpeGrakkar = obterSkill('guerreiro/base/2');
+const poderGrakkar = golpeGrakkar && 'efeito' in golpeGrakkar && golpeGrakkar.efeito
+  ? Math.min(1.25, golpeGrakkar.efeito.poder) : 1;
 
 const neighbors = ({ x, y }: Tile): Tile[] => [
   { x, y: y - 1 }, { x: x - 1, y }, { x, y: y + 1 }, { x: x + 1, y }
@@ -49,6 +56,7 @@ interface PendingAttack {
 export class EnemyCombat {
   private readonly pending = new Set<PendingAttack>();
   private generation = 0;
+  private readonly golpes = new Map<string, number>();
   private active = true;
 
   constructor(private readonly host: EnemyCombatHost) {}
@@ -56,7 +64,8 @@ export class EnemyCombat {
   update(monsters: Iterable<Monster>, playerTile: Tile, now: number): void {
     if (!this.active || this.host.transitioning()) return;
     for (const monster of monsters) {
-      this.think(monster, playerTile, now);
+      if (monster.species === 'boneco-treino') continue;
+      if (!this.host.heroHidden?.(monster)) this.think(monster, playerTile, now);
       if (this.host.transitioning()) break;
     }
   }
@@ -69,6 +78,7 @@ export class EnemyCombat {
       attack.warning.destroy();
     }
     this.pending.clear();
+    this.golpes.clear();
   }
 
   private think(monster: Monster, playerTile: Tile, now: number): void {
@@ -106,21 +116,27 @@ export class EnemyCombat {
 
   private attack(monster: Monster, current: Tile, playerTile: Tile, now: number): void {
     const mult = this.host.multOf?.(monster) ?? { dano: 1, velocidade: 1 };
-    monster.nextAttack = now + 2300 / mult.velocidade;
-    const direction = directionFromPos(current, playerTile);
+    const progresso = monster.species === 'troll-chefe' ? Math.max(0, 1 - monster.vida / monster.stats.health) : 0;
+    monster.nextAttack = now + (monster.species === 'troll-chefe' ? 1150 : 2300) / Math.min(1.45, mult.velocidade + progresso * 0.25);
+    const especial = monster.species === 'troll-chefe' && ((this.golpes.get(monster.id) ?? 0) % 2 === 1);
+    this.golpes.set(monster.id, (this.golpes.get(monster.id) ?? 0) + 1);
+    const aviso = monster.species === 'troll-chefe' ? (especial ? 450 : 400) : 285;
+    const origem = tileMaisProximo(playerTile, current, this.host.areaOf?.(monster) ?? areaUnitaria);
+    const direction = directionFromPos(origem, playerTile);
     this.host.turnTowards(monster, direction);
     const warning = this.host.warning(playerTile);
     this.host.playCombat('aviso-inimigo');
-    this.host.pose(monster, 'preparo', 285);
+    this.host.pose(monster, 'preparo', aviso);
     const generation = this.generation;
     let pending!: PendingAttack;
-    const timer = this.host.schedule(285, () => {
+    const timer = this.host.schedule(aviso, () => {
       this.pending.delete(pending);
       warning.destroy();
       if (!this.active || generation !== this.generation || this.host.transitioning() || !this.host.hasMonster(monster)) return;
       this.host.pose(monster, `slash-${direction}`, 360);
-      this.host.playCombat('ataque-inimigo');
-      if (distance(this.host.playerTile(), playerTile) === 0) { this.host.hurtPlayer(Math.round(monster.stats.damage * mult.dano)); this.host.heroHit?.(monster); }
+      this.host.playCombat(monster.species === 'troll-chefe' ? 'ataque-grakkar' : 'ataque-inimigo');
+      if (especial) this.host.habilidade?.(monster, origem, playerTile);
+      if (!this.host.heroHidden?.(monster) && distance(this.host.playerTile(), playerTile) === 0) { this.host.hurtPlayer(Math.round(monster.stats.damage * mult.dano * (especial ? poderGrakkar : 1))); this.host.heroHit?.(monster); }
     });
     pending = { timer, warning };
     this.pending.add(pending);

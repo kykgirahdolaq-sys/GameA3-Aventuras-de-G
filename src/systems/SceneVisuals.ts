@@ -1,3 +1,4 @@
+import { profundidadeAdriel } from './VilaAdriel';
 import type Phaser from 'phaser';
 import { Direction } from 'grid-engine';
 import { idleFrame } from '../entities/warrior';
@@ -6,6 +7,7 @@ import { tileSize } from '../config/movimento';
 import type { Tile } from '../systems/progress';
 import type { BossStatus } from './SceneGetters';
 import type { CombatCue } from './CombatAudio';
+import { poseGolpe } from './SwordSwing';
 
 const hero = 'player';
 const distance = (a: Tile, b: Tile) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -39,7 +41,7 @@ export interface SceneVisualsHost {
     reset(): void;
   }>;
   performing: Map<string, number>;
-  heroMovement: { invulnerableUntil: number };
+  heroMovement: { invulnerableUntil: number; direcaoVisual?(direction: Direction, moving: boolean): Direction };
   playerCombat: { attack: any };
   player: Phaser.GameObjects.Sprite;
   progress: { mapa: string; equipamento: Record<string, string> };
@@ -71,14 +73,16 @@ export class SceneVisuals {
   updateMovementVisuals(time: number, delta: number): void {
     const { host } = this;
     for (const [id, sprite] of host.sprites) {
-      const depth = Math.round(sprite.y + sprite.height * (1 - sprite.originY));
+      const base = Math.round(sprite.y + sprite.height * (1 - sprite.originY));
+      const depth = host.progress.mapa === 'cidade' ? profundidadeAdriel(base) : base;
       if (sprite.depth !== depth) sprite.setDepth(depth);
       const direction = host.gridEngine.getFacingDirection(id);
       const isHero = id === hero;
       const walk = host.walks.get(id);
       if (isHero && host.flying) walk?.reset();
       const moving = host.gridEngine.isMoving(id);
-      const contact = walk?.update(delta, moving, direction,
+      const visualDirection = isHero ? host.heroMovement?.direcaoVisual?.(direction, moving) ?? direction : direction;
+      const contact = walk?.update(delta, moving, visualDirection,
         isHero ? localHeroSkin : sprite.texture.key, host.performing.has(id) || (isHero && Boolean(host.playerCombat.attack)));
       if (isHero) this.applyHeroAttackBody();
       if (!isHero || !host.playing || host.transitioning || host.flying) continue;
@@ -206,8 +210,11 @@ export class SceneVisuals {
     const { host } = this;
     const attack = host.playerCombat.attack;
     if (!attack) return;
-    const frame = attackBodyFrame(attack.art, attack.direction, attack.phase);
-    if (host.player.texture.key !== 'cavaleiro-ataques') host.player.setTexture('cavaleiro-ataques', frame).setOrigin(0);
+    const usaGolpeLegado = attack.weapon && attack.weapon !== 'espada';
+    const textura = usaGolpeLegado ? 'cavaleiro-ataques' : localHeroSkin;
+    const frame = usaGolpeLegado ? attackBodyFrame(attack.art, attack.direction, attack.phase) :
+      poseGolpe(attack.direction, attack.phase, host.playTime - attack.start).frame;
+    if (host.player.texture.key !== textura) host.player.setTexture(textura, frame).setOrigin(0);
     else if (Number(host.player.frame.name) !== frame) host.player.setFrame(frame);
   }
 }

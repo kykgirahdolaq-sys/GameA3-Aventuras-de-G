@@ -13,7 +13,8 @@ export class Monster {
     readonly id: string,
     readonly species: EnemyId,
     readonly sprite: Phaser.GameObjects.Sprite,
-    readonly spawn: Tile
+    readonly spawn: Tile,
+    readonly voandoForaDaArena = false
   ) {
     this.stats = enemies[species];
     this.vida = this.stats.health;

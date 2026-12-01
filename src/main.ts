@@ -21,13 +21,18 @@ const game = new Phaser.Game({
   antialias: false,
   roundPixels: true,
   disableContextMenu: true,
-  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER, zoom: 1 },
   plugins: { scene: [{ key: 'gridEngine', plugin: GridEngine, mapping: 'gridEngine' }] },
   scene: [BootScene, GameScene, UIScene]
 });
 game.registry.set('gameEventBus', eventBus);
 
-const ajustar = () => game.scale.refresh();
+// Phaser só remede o parent a cada 500 ms: força a remedição logo após o reflow (e de novo depois, para tela cheia).
+const ajustar = () => {
+  game.scale.refresh();
+  requestAnimationFrame(() => game.scale.refresh());
+  window.setTimeout(() => game.scale.refresh(), 150);
+};
 window.addEventListener('resize', ajustar);
 document.addEventListener('fullscreenchange', ajustar);
 game.events.once(Phaser.Core.Events.DESTROY, () => {
@@ -36,5 +41,6 @@ game.events.once(Phaser.Core.Events.DESTROY, () => {
 });
 
 if (import.meta.env.DEV) {
+  Object.assign(window, { __phaserGame: game });
   void import('./systems/debugVisual').then(({ enableVisualDebug }) => enableVisualDebug(game));
 }

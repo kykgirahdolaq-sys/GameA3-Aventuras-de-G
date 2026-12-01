@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { GameScene } from '../../scenes/GameScene';
 import { directions } from '../../entities/warrior';
-import { items, stock, swordLoot, type Shop } from '../../config/items';
+import { items, swordLoot } from '../../config/items';
 import { tileSize } from '../../config/movimento';
 import { visual } from '../../config/visual';
 import type { DragonFight } from '../DragonFight';
@@ -9,11 +9,16 @@ import type { VelakFight } from '../VelakFight';
 import type { VarkhazMusic } from '../VarkhazMusic';
 import { chefePorEspecie } from '../../config/chefes';
 import { areaUnitaria } from '../bossFootprint';
+import type { CombatCue } from '../CombatAudio';
+import type { Monster } from '../../entities/Monster';
 import { EnemyCombat } from '../EnemyCombat';
 import { PlayerCombat } from '../PlayerCombat';
 import { SceneCombat } from '../SceneCombat';
 import { heroiAtingido } from './consumablesWiring';
+import { ClassCombat } from '../ClassCombat';
+import { mostrarImpacto } from '../SkillEffects';
 import { rolarDano } from '../stats';
+import { obterSkill } from '../../config/skillTree';
 
 // Os hosts abaixo leem o estado da cena na hora do uso (getters/funções), nunca cópias de valores.
 const hero = 'player';
@@ -43,7 +48,8 @@ export function createSceneCombat(scene: GameScene): SceneCombat {
       set varkhazMusic(value) { scene.world.varkhazMusic = value as VarkhazMusic | undefined; },
       get velakMusic() { return scene.world.velakMusic; },
       sceneAudio: {
-        playCombat: (cue, detune, pan) => scene.sceneAudio.playCombat(cue, detune, pan)
+        playCombat: (cue, detune, pan) => scene.sceneAudio.playCombat(cue, detune, pan),
+        stopCue: cue => scene.sceneAudio.stopCue(cue)
       },
       hurtPlayer: amount => scene.hurtPlayer(amount),
       isBoss: monster => scene.isBoss(monster),
@@ -64,7 +70,6 @@ export function createSceneCombat(scene: GameScene): SceneCombat {
       items,
       visual,
       swordLoot,
-      stock: (shopId: string) => stock(shopId as Shop),
       get arena() { return scene.arena; }
     });
 }
@@ -84,11 +89,8 @@ export function createPlayerCombat(scene: GameScene): PlayerCombat {
       areaOf: monster => chefePorEspecie(monster.species)?.area ?? areaUnitaria,
       rangedWeapon: () => scene.rangedWeapon,
       selectedAmmo: () => scene.selectedAmmo,
-      damage: () => {
-        const golpe = rolarDano(scene.state.progress);
-        if (golpe.critico) scene.say(`Golpe crítico! ${golpe.dano} de dano.`);
-        return golpe.dano;
-      },
+      damage: () => scene.damage,
+      rollDamage: () => rolarDano(scene.state.progress),
       now: () => scene.state.playTime,
       playing: () => scene.state.playing,
       transitioning: () => scene.state.transitioning,
@@ -104,9 +106,43 @@ export function createPlayerCombat(scene: GameScene): PlayerCombat {
       playCombat: (cue) => scene.sceneAudio.playCombat(cue),
       say: message => scene.say(message),
       save: () => scene.save(),
-      damageMonster: (monster, amount, cue) => scene.sceneCombat.damageMonster(monster, amount, cue),
+      damageMonster: (monster, amount, cue) => aplicarDano(scene, monster, amount, cue),
+      basicDamage: amount => scene.classCombat.danoBasico(amount),
       hitSparks: (sprite, color) => scene.sceneVisuals.hitSparks(sprite, color)
     });
+}
+
+function aplicarDano(scene: GameScene, monster: Monster, amount: number, cue?: CombatCue): number {
+  const dano = scene.sceneCombat.damageMonster(monster, amount, cue);
+  if (dano > 0) scene.classCombat.registrarCombate();
+  return dano;
+}
+
+export function createClassCombat(scene: GameScene, player: PlayerCombat): ClassCombat {
+  return new ClassCombat({
+    progress: scene.progress,
+    now: () => performance.now(),
+    devMode: () => scene.state.devMode,
+    canStart: () => player.canStartTechnique(),
+    canImpact: () => scene.playing && !scene.state.transitioning && !scene.flying &&
+      scene.state.playTime >= scene.heroMovement.invulnerableUntil,
+    position: () => scene.position,
+    target: () => scene.target,
+    monsters: () => scene.world.monsters.values(),
+    hasMonster: monster => scene.world.monsters.has(monster.id),
+    tileOf: monster => scene.gridEngine.getPosition(monster.id),
+    areaOf: monster => chefePorEspecie(monster.species)?.area ?? areaUnitaria,
+    boss: monster => scene.isBoss(monster),
+    blocked: tile => !scene.sceneVisuals.isWalkable(tile),
+    damage: () => scene.damage,
+    damageMonster: (monster, damage, cue) => aplicarDano(scene, monster, damage, cue),
+    start: (aim, impact, monster, ammo) => player.startTechnique(aim, impact, monster, ammo),
+    ammo: () => scene.rangedWeapon?.family !== 'dardo' ? scene.selectedAmmo : null,
+    slow: (monster, ms) => player.slowMonster(monster, ms),
+    visual: evento => mostrarImpacto(scene, evento),
+    say: text => scene.say(text),
+    save: () => scene.save()
+  });
 }
 
 export function createEnemyCombat(scene: GameScene): EnemyCombat {
@@ -123,7 +159,14 @@ export function createEnemyCombat(scene: GameScene): EnemyCombat {
       move: (monster, direction) => scene.gridEngine.move(monster.id, direction),
       turnTowards: (monster, direction) => scene.gridEngine.turnTowards(monster.id, direction),
       pose: (monster, name, duration) => scene.sceneVisuals.pose(monster.id, name, duration),
+      habilidade: (_monster, origem, centro) => {
+        const skill = obterSkill('guerreiro/base/2');
+        if (skill && 'efeito' in skill && skill.efeito) {
+          mostrarImpacto(scene, { skill, efeito: skill.efeito, origem, centro, espadaEmChamas: false });
+        }
+      },
       hurtPlayer: amount => scene.hurtPlayer(amount),
+      heroHidden: monster => scene.classCombat.oculto && !scene.isBoss(monster),
       heroHit: monster => heroiAtingido(scene.consumables, monster.species),
       playCombat: cue => scene.sceneAudio.playCombat(cue),
       hasMonster: monster => scene.world.monsters.has(monster.id),

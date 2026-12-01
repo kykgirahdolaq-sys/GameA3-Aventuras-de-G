@@ -6,9 +6,25 @@ Recortes, transparência e integração dos sprites: projeto Aventuras de G.
 Fonte bitmap gerada a partir de DejaVu Sans Mono.
 Áudio sintetizado para este projeto.
 Velak, Covil do Sonho, efeitos e Adaga do Sonho: pacote Velak boss final esboco.zip fornecido pelo usuário.
+Música da arena da Cripta (Floresta Esquecida): "Eco dos Árboles Antigos", de GleamingTechnologist47 (arquivo fornecido pelo usuário).
+Música da arena do Pico das Cinzas: "Fúria do Vulcão Esquecido", de GleamingTechnologist47 (arquivo fornecido pelo usuário).
 Trilha do Velak: Velak boss battlew.mp3 fornecido pelo usuário.
 Trilha do Varkhaz: "Epic Dark Battle Music • Where Is Your God Now", de RokNardin, a partir de 0:31 (arquivo fornecido pelo usuário).
 O projeto produziu a paleta de 58 cores, o retoque das texturas, os tiles animados, as luzes e a moldura em pixel art.
 Efeitos de combate: síntese original do projeto com jsfxr e ZzFX.
 Armas em mão, ícones, escudo, variações de projétil e poses de ataque desenhados para Aventuras de G. Corpo retocado a partir do cavaleiro fornecido pelo usuário.
 Ciclo de caminhada do herói (cavaleiro e cavaleiro-sem-arma, 6 quadros por direção): gerado por scripts/arte/caminhada-heroi.mjs a partir dos quadros parados do cavaleiro fornecido pelo usuário; pernas laterais redesenhadas em pixel art com cores da paleta de 58 do projeto. Sem asset de terceiros.
+Animações da árvore de habilidades: PixelFX de Patch e efeitos de Hugo Duprez (Sprite Fusion), licença MIT. Créditos e licença em assets/pixelfx/.
+Vila de Adriel nos penhascos e arcos dos portais: arte gerada para Aventuras de G a partir da referência do usuário e do esboço aprovado.
+
+Ícones da árvore de habilidades: artes fornecidas pelo usuário em download.zip.
+
+Vila de Adriel: terreno e calçamento adaptados do SpriteCook Tileset Base Generator (MIT), com edificações e portais desenhados para o jogo.
+https://github.com/SpriteCook/spritecook-tileset-gen · licença em tiles/LICENCA-SpriteCook.txt
+Fundos das salas de Grakkar, Varkhaz e Velak: imagens de Boss arena.zip fornecidas pelo usuário.
+Parede de fogo: quadros de Criar_sprites_barreira_de_fogo_c9176a1c.jpg fornecidos pelo usuário, com recorte e transparência.
+
+Terreno da Vila de Adriel: folha de grama, estrada, rocha, pedra e água enviada pelo usuário para o projeto. Fonte arquivada em docs/arte/recebidos/adriel-terreno/folha-terreno.webp.
+
+Gareth e espada inicial: artes fornecidas pelo usuário nos arquivos Personagem principal.zip e Espada inicial.zip.
+Lamento da Floresta, Chama do Abismo e Adaga do Sonho: oito poses direcionais por arma, fornecidas pelo usuário em armas de boss.zip.

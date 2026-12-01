@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { musicaDoMapa } from '../config/audioChefes';
 import { SceneAudio, type SceneAudioHost } from './SceneAudio';
 import type { CombatCue } from './CombatAudio';
 
@@ -28,6 +29,7 @@ function makeHost(overrides: Partial<SceneAudioHost> = {}) {
     } as any,
     saveSoundMuted: () => calls.push('saveSoundMuted'),
     progress: { mapa: 'vila' },
+    naSalaDoChefe: () => false,
     ...overrides
   };
   const audio = new SceneAudio(host);
@@ -96,6 +98,62 @@ describe('SceneAudio', () => {
     setMuted(true);
     audio.playSound('item');
     expect(calls).not.toContain('sound.play');
+  });
+});
+
+describe('música da arena e sala do chefe', () => {
+  it('para ao entrar na sala do chefe e volta ao sair', () => {
+    let sala = false;
+    const { audio, calls, setPlaying, getMusic } = makeHost({ naSalaDoChefe: () => sala });
+    setPlaying(true);
+    audio.startMusic();
+    expect(getMusic()).toBeDefined();
+    sala = true;
+    audio.heroiMudouDeLugar();
+    expect(getMusic()).toBeUndefined();
+    expect(calls).toContain('music.destroy');
+    sala = false;
+    audio.heroiMudouDeLugar();
+    expect(getMusic()).toBeDefined();
+  });
+
+  it('não recomeça na sala do chefe depois da vitória nem ao religar o som', () => {
+    const { audio, setMuted, setPlaying, getMusic } = makeHost({ naSalaDoChefe: () => true });
+    setPlaying(true);
+    audio.startMusic();
+    expect(getMusic()).toBeUndefined();
+    setMuted(true);
+    audio.toggleAudio();
+    expect(getMusic()).toBeUndefined();
+  });
+
+  it('andar na arena não reinicia a música que já toca', () => {
+    const { audio, setPlaying, getMusic } = makeHost();
+    setPlaying(true);
+    audio.startMusic();
+    const antes = getMusic();
+    audio.heroiMudouDeLugar();
+    expect(getMusic()).toBe(antes);
+  });
+
+  it('não sobrepõe o tema genérico à trilha do Velak antes da luta ou ao religar o som', () => {
+    const setMutedDoVelak = vi.fn();
+    const { audio, setPlaying, getMusic } = makeHost({
+      progress: { mapa: 'sonho' }, velakMusic: { setMuted: setMutedDoVelak }
+    });
+    setPlaying(true);
+    audio.startMusic();
+    audio.heroiMudouDeLugar();
+    audio.toggleAudio();
+    audio.toggleAudio();
+    expect(setMutedDoVelak.mock.calls).toEqual([[true], [false]]);
+    expect(getMusic()).toBeUndefined();
+  });
+
+  it('as duas arenas usam a música enviada, em loop com pontos de volta', () => {
+    expect(musicaDoMapa('ruinas')).toMatchObject({ chave: 'tema-ruinas' });
+    expect(musicaDoMapa('cume')).toMatchObject({ chave: 'tema-cume' });
+    expect(musicaDoMapa('sonho')).toBeUndefined();
   });
 });
 

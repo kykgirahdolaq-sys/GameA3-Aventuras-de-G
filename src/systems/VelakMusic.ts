@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { velakFaixaDaFase } from '../config/audioChefes';
 
 export const velakTracks = ['corpo', 'espirito', 'final'] as const;
 type Track = typeof velakTracks[number];
@@ -14,12 +15,15 @@ export class VelakMusic {
   private fallback?: Phaser.Sound.BaseSound;
   private muted = false;
 
+  /** Faixa tocando agora (teste). */
+  get faixa(): Track | undefined { return this.current; }
+
   constructor(private readonly scene: Phaser.Scene, muted: boolean) {
     this.muted = muted;
   }
 
   setPhase(phase: number): void {
-    const track = phase === 1 ? 'corpo' : phase === 4 ? 'final' : 'espirito';
+    const track: Track = velakFaixaDaFase(phase);
     if (this.current === track) return;
     this.stop(0.48);
     this.current = track;
